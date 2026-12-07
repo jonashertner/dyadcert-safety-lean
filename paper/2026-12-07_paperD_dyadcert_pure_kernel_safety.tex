@@ -64,7 +64,7 @@
 
 \title{\textbf{DyadCert: Zero-Trust Pure-Kernel Certification of Nonlinear Control, Neural-Network Robustness, Exact Mixed-Integer Optimization, and High-Precision Encrypted Computing in Lean~4}}
 
-\author{Jonas Hertner}
+\author{Jonas Hertner\\{\small Independent researcher, Zurich, Switzerland}\\{\small\href{mailto:jonashertner@pm.me}{\texttt{jonashertner@pm.me}}}}
 \date{7~December~2026}
 
 \begin{document}
@@ -74,7 +74,7 @@
 \begin{abstract}
 Safety-critical cyber-physical controllers, neural-network decision policies, industrial mixed-integer linear programming (MIP) solvers, and homomorphic encryption parameter pipelines routinely rely on floating-point numerical verifiers whose rounding errors, unverified solver tolerances, or opaque compiler trust can silently invalidate formal guarantees. Even inside Lean~4 formalizations, computationally intensive proofs frequently invoke \code{native\_decide}, pulling the optimizing compiler and C runtime (\code{Lean.ofReduceBool}) into the trusted computing base.
 
-We present \textbf{DyadCert}, a modular zero-trust certification framework in Lean~4.36.0 (\code{5,042}~LOC across 13~Lean modules plus \code{1,361}~LOC across 3~zero-dependency Python~3.14 synthesis scripts; full clean build in \code{24.23~s} under \code{warningAsError = true}), openly released at \url{https://github.com/jonashertner/dyadcert-safety-lean} (\code{v1.0.0}). DyadCert strictly separates \emph{untrusted offline numerical synthesis} from \emph{pure-kernel certificate verification} via \code{decide}, eliminating floating-point arithmetic, external SMT oracles, and \code{native\_decide} completely. All 22~headline theorems (and 8~additional core soundness theorems) depend strictly on Lean's standard logical axioms \code{[propext, Classical.choice, Quot.sound]} (or \code{[propext]}), with zero \code{sorry}, zero custom axioms, and machine-checked non-vacuity witnesses for all 13~public \code{Prop} predicates.
+We present \textbf{DyadCert}, a modular zero-trust certification framework in Lean~4.36.0 (\code{5,042}~LOC across 13~Lean modules plus \code{1,361}~LOC across 3~zero-dependency Python~3.14 synthesis scripts; full clean build in \code{24.23~s} under \code{warningAsError = true}), openly released at \url{https://github.com/jonashertner/dyadcert-safety-lean} (\code{v1.0.2}). DyadCert strictly separates \emph{untrusted offline numerical synthesis} from \emph{pure-kernel certificate verification} via \code{decide}, eliminating floating-point arithmetic, external SMT oracles, and \code{native\_decide} completely. All 22~headline theorems (and 8~additional core soundness theorems) depend strictly on Lean's standard logical axioms \code{[propext, Classical.choice, Quot.sound]} (or \code{[propext]}), with zero \code{sorry}, zero custom axioms, and machine-checked non-vacuity witnesses for all 13~public \code{Prop} predicates.
 
 Across five engineering domains (six benchmarks), cumulative pure-kernel type-checking takes \code{11.9~s}: (1)~nonlinear damped pendulum Lyapunov stability ($\sin x_1$, $\pm 172^\circ$, 428~leaves, \code{5.84~s} kernel) linked to Mathlib ODE derivatives; (2)~a 4D autonomous-vehicle Adaptive Cruise Control Barrier Function with quadratic drag, $10\sin\theta$ road grade, and all-time invariance under arbitrary time-varying controls (7~leaves, \code{102~ms} kernel, where naive 1-box interval evaluation fails); (3)~Symbolic Forward-CROWN $\linf$ robustness on SGD-trained 3-layer \code{ReLU} (510~params, \code{592~ms}) and smooth \code{Real.tanh} (310~params, \code{1.84~s}) networks at radii where Interval Bound Propagation is kernel-proved to fail; (4)~exact global integer optimality ($z^* = 599$) over all $2^{28} = 268{,}435{,}456$ schedules of a 5-constraint 0-1 grid-dispatch MIP (304~leaves, \code{3.49~s} kernel, zero Mathlib $\RR$ dependency); and (5)~144-bit pure-kernel \code{DInt.exp (-90)} certification (\code{36.4~ms}) of $< 2^{-128}$ TFHE-64/128 bootstrapping failure under CGGI19 Theorem~4.13 at 199.4-bit Core-SVP parameters, contrasting zero-FFT-noise regimes against $10.20$--$12.91$ orders-of-magnitude \code{f64x2} margin violations.
 \end{abstract}
@@ -134,7 +134,7 @@ Soundness over $\RR$ / $\ZZ$\\
 \subsection{Summary of Verified Benchmarks and Architecture}
 \label{subsec:summary}
 
-Table~\ref{tab:benchmarks} reports end-to-end wall-clock synthesis times, certificate sizes, Lean~4 \code{decide} tactic elaboration times, and pure Lean~4 kernel type-checking times across all five engineering domains (six verified benchmarks), measured on Apple Silicon (\code{arm64-apple-darwin24.6.0}) under Lean~4.36.0 with \code{set\_option profiler true} and \code{set\_option profiler.threshold 1}. Total cumulative kernel type-checking time across all six benchmarks is \code{11.9~s}, and a complete clean from-scratch build (\code{rm -rf .lake/build \&\& lake build}) of all 13~Lean modules (\code{5,042}~LOC) completes in \code{24.23~s} with zero warnings under \code{warningAsError = true}, \code{autoImplicit = false}, and \code{relaxedAutoImplicit = false}. The complete \code{v1.0.0} codebase is publicly archived at \url{https://github.com/jonashertner/dyadcert-safety-lean}; Table~\ref{tab:modules} breaks down the exact module architecture across Lean~4.36.0 and Python~3.14.
+Table~\ref{tab:benchmarks} reports end-to-end wall-clock synthesis times, certificate sizes, Lean~4 \code{decide} tactic elaboration times, and pure Lean~4 kernel type-checking times across all five engineering domains (six verified benchmarks), measured on Apple Silicon (\code{arm64-apple-darwin24.6.0}) under Lean~4.36.0 with \code{set\_option profiler true} and \code{set\_option profiler.threshold 1}. Total cumulative kernel type-checking time across all six benchmarks is \code{11.9~s}, and a complete clean from-scratch build (\code{rm -rf .lake/build \&\& lake build}) of all 13~Lean modules (\code{5,042}~LOC) completes in \code{24.23~s} with zero warnings under \code{warningAsError = true}, \code{autoImplicit = false}, and \code{relaxedAutoImplicit = false}. The complete \code{v1.0.2} codebase is publicly archived at \url{https://github.com/jonashertner/dyadcert-safety-lean}; Table~\ref{tab:modules} breaks down the exact module architecture across Lean~4.36.0 and Python~3.14.
 
 \begin{table}[htbp]
 \centering
@@ -161,7 +161,7 @@ Table~\ref{tab:benchmarks} reports end-to-end wall-clock synthesis times, certif
 
 \begin{table}[htbp]
 \centering
-\caption{Complete module architecture of DyadCert \code{v1.0.0} (\code{5,042}~LOC Lean~4.36.0 across 13~files plus \code{1,361}~LOC zero-dependency Python~3.14 across 3~files; every Lean module is $\le 1{,}395$~LOC).}
+\caption{Complete module architecture of DyadCert \code{v1.0.2} (\code{5,042}~LOC Lean~4.36.0 across 13~files plus \code{1,361}~LOC zero-dependency Python~3.14 across 3~files; every Lean module is $\le 1{,}395$~LOC).}
 \label{tab:modules}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -708,7 +708,7 @@ The TFHE bootstrapping variance model follows Chillotti, Gama, Georgieva, and Iz
 This research, formalization architecture, and manuscript were directed and authored by Jonas Hertner with extensive AI-assisted collaboration for proof engineering, Python certificate synthesis scripting, independent specification auditing, and manuscript drafting. Every mathematical claim in this paper is backed by Lean~4.36.0 pure-kernel proofs verified under \code{warningAsError = true} with strictly standard axioms \code{[propext, Classical.choice, Quot.sound]} (Table~\ref{tab:axioms}); the supplementary numerical sanity checks noted in Section~\ref{sec:control} (50{,}239-point pendulum sampling) and Section~\ref{sec:mip} (exhaustive $2^{28}$ meet-in-the-middle uniqueness check) were executed externally during independent verification auditing and are not required for soundness.
 
 \paragraph{Artifact Availability and Reproducibility.}
-The complete Lean~4.36.0 codebase (\code{5,042}~LOC across 13~modules) and the three zero-dependency Python~3.14 certificate synthesizers (\code{1,361}~LOC across \code{scripts/synth\_control.py}, \code{scripts/synth\_neural.py}, and \code{scripts/synth\_mip.py}) are publicly archived under release \code{v1.0.0} at \url{https://github.com/jonashertner/dyadcert-safety-lean} (and indexed via HexagonMath at \url{https://hexagonmath.org}). Regenerating all offline certificates and verifying every theorem from scratch takes under 30~seconds via:
+The complete Lean~4.36.0 codebase (\code{5,042}~LOC across 13~modules) and the three zero-dependency Python~3.14 certificate synthesizers (\code{1,361}~LOC across \code{scripts/synth\_control.py}, \code{scripts/synth\_neural.py}, and \code{scripts/synth\_mip.py}) are publicly archived under release \code{v1.0.2} at \url{https://github.com/jonashertner/dyadcert-safety-lean} (and indexed via HexagonMath at \url{https://hexagonmath.org}). Regenerating all offline certificates and verifying every theorem from scratch takes under 30~seconds via:
 \begin{quote}
 \small\ttfamily
 python3 scripts/synth\_control.py\\
@@ -774,12 +774,12 @@ In \emph{Proc.\ IEEE/CVF International Conference on Computer Vision (ICCV)}, pa
 \bibitem{Hertner2026TFHE}
 J.~Hertner.
 Exact Negacyclic Polynomial Multiplication over $\ZZ_{2^{64}}$ and $\ZZ_{2^{128}}$ on Apple Silicon: Six-Paradigm Shootout, High-Precision TFHE-128 Bootstrapping Speedups, and Formal Verification.
-Companion manuscript and open-source artifact (\code{v1.0.0}), \url{https://github.com/jonashertner/exact-tfhe128-neon-fft}, December~2026.
+Companion manuscript and open-source artifact (\code{v1.0.2}), \url{https://github.com/jonashertner/exact-tfhe128-neon-fft}, December~2026.
 
 \bibitem{Hertner2026HQC}
 J.~Hertner.
 Formal Verification of NIST HQC Decryption Failure Rates in Lean~4: Unconditional Cyclic-Ring Moments, Pure-Kernel $S_n$-Correlated Bounds Without Independence Heuristics, and Structural Obstructions.
-Companion manuscript and open-source artifact (\code{v1.0.0}), \url{https://github.com/jonashertner/hqc-dfr-lean}, December~2026.
+Companion manuscript and open-source artifact (\code{v1.0.2}), \url{https://github.com/jonashertner/hqc-dfr-lean}, December~2026.
 
 \bibitem{Holzl2009}
 J.~H\"olzl.
