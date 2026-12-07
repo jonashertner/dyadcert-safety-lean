@@ -1,0 +1,843 @@
+\ifdefined\pdfinfoomitdate
+  \pdfinfoomitdate=1
+  \pdftrailerid{}
+  \pdfsuppressptexinfo=-1
+\fi
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=green!45!black,
+  urlcolor=blue!55!black,
+  pdfauthor={},
+  pdftitle={},
+  pdfsubject={},
+  pdfkeywords={},
+  pdfcreator={},
+  pdfproducer={}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\DInt}{\texttt{DInt}}
+\newcommand{\BoxTree}{\texttt{BoxTree}}
+\newcommand{\AffineForm}{\texttt{AffineForm}}
+\newcommand{\MIPTree}{\texttt{MIPTree}}
+\newcommand{\fdiv}{\operatorname{fdiv}}
+\newcommand{\cdiv}{\operatorname{cdiv}}
+\newcommand{\relu}{\operatorname{ReLU}}
+\newcommand{\linf}{L_\infty}
+\let\origunderscore\_
+\renewcommand{\_}{\origunderscore\allowbreak}
+\emergencystretch=2em
+
+\title{\textbf{DyadCert: Zero-Trust Pure-Kernel Certification of Nonlinear Control, Neural-Network Robustness, Exact Mixed-Integer Optimization, and High-Precision Encrypted Computing in Lean~4}}
+
+\author{Jonas Hertner}
+\date{7~December~2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Safety-critical cyber-physical controllers, neural-network decision policies, industrial mixed-integer linear programming (MIP) solvers, and homomorphic encryption parameter pipelines routinely rely on floating-point numerical verifiers whose rounding errors, unverified solver tolerances, or opaque compiler trust can silently invalidate formal guarantees. Within Lean~4, even reflective proof workflows frequently invoke \texttt{native\_decide}, inserting the Lean compiler and C runtime (\texttt{Lean.ofReduceBool}) into the trusted computing base.
+
+We present \textbf{DyadCert}, a modular, zero-trust certification framework in Lean~4.36.0 (\texttt{5,042}~LOC across 13~Lean modules plus \texttt{1,346}~LOC of zero-dependency Python~3.14 synthesis scripts; full clean build in \texttt{24.23~s} with \texttt{warningAsError = true}). DyadCert strictly separates \emph{untrusted offline numerical synthesis} from \emph{pure-kernel certificate verification} inside Lean~4's trusted type-checking kernel via \texttt{decide}, eliminating floating-point arithmetic, external SMT oracles, and \texttt{native\_decide} completely. Every one of our 22~headline theorems across five engineering domains depends exclusively on Lean's standard logical axioms \texttt{[propext, Classical.choice, Quot.sound]} (or \texttt{[propext]}), with zero \texttt{sorry}, zero custom axioms, and machine-checked non-vacuity witnesses for all 13~public \texttt{Prop} predicates. Across all six benchmarks, cumulative pure-kernel type-checking time is \texttt{11.9~s}:
+\begin{enumerate}[leftmargin=*,nosep,topsep=3pt]
+  \item \textbf{Nonlinear Control (Lyapunov Stability):} Adaptive 428-leaf dyadic spatial branch-and-bound certifies $V(x) > 0$ and $\nabla V(x) \cdot f(x) < 0$ for a nonlinear damped pendulum ($\sin x_1$) across $[-3, 3]^2 \setminus (-1/16, 1/16)^2$ ($\pm 172^\circ$) in \texttt{5.84~s} kernel time (\texttt{9.3~KB} certificate), linked to Mathlib pointwise ODE derivatives.
+  \item \textbf{Autonomous Vehicle 4D Control Barrier Function (CBF):} Resolves severe interval dependency on $[0, 200] \times [0, 35]^2 \times [-0.1, 0.1]$ under quadratic aerodynamic drag and $10 \sin\theta$ road grade (where naive 1-box interval evaluation fails at $[-28.9254, +106.1122]$) in 7~leaves (\texttt{0.3~KB}, \texttt{102~ms} kernel time), combined with a Mathlib integrating-factor forward-invariance proof for arbitrary time-varying controls $u(t)$.
+  \item \textbf{Multi-Layer \texttt{ReLU} and Smooth \texttt{Real.tanh} Neural-Network $\linf$ Safety:} Pure-kernel Symbolic Forward-CROWN (\AffineForm{} zonotope with optimal DeepZ/CROWN triangle \texttt{ReLU} relaxation and Mean Value Theorem derivative-slope \texttt{Real.tanh} relaxation) certifies continuous $\linf$ robustness margins on two SGD-trained 3-layer networks (\texttt{6->20->16->2}, 510~parameters, \texttt{592~ms} kernel; \texttt{4->16->12->2}, 310~parameters, \texttt{1.84~s} kernel) at perturbation radii where naive Interval Bound Propagation (IBP) is kernel-proved to fail.
+  \item \textbf{Zero-Float Exact 28-Variable 0-1 MIP Optimality:} Certifies exact global integer optimality $z^* = 599$ across all $2^{28} = 268{,}435{,}456$ binary schedules of a 5-constraint clean-energy grid dispatch MIP (tight 32\% $\mathrm{CO}_2$ cap; root LP $614.20$, integrality gap $15.20$) via a 304-leaf tree (301~integer-scaled LP-dual leaves plus 3~Farkas leaves, \texttt{15.4~KB}) in \texttt{3.49~s} kernel time, with zero Mathlib $\RR$ or analysis dependency and independent exhaustive meet-in-the-middle uniqueness confirmation.
+  \item \textbf{144-Bit High-Precision TFHE-64/128 Noise Safety:} Pure-kernel 144-bit evaluation of \texttt{DInt.exp (-90)} in \texttt{36.4~ms} proves $2 e^{-90} < 2^{-128}$ and certifies $< 2^{-128}$ bootstrapping failure probability under the exact CGGI19 Theorem~4.13 programmable bootstrapping variance model at 199.4-bit Core-SVP parameters ($N = 4096$, $k = 2$, $n_{\mathrm{LWE}} = 900$, $\sigma_{\mathrm{BSK}} = 2^{-126}$) for zero-FFT-noise $p = 48, \ell = 1$ ($\tau^2 / \mathrm{var} = 218.44 \ge 180$) and $p = 64, \ell = 2$ ($\tau^2 / \mathrm{var} = 127{,}821.95 \ge 180$), while formally proving that accurate exact-twiddle \texttt{f64x2} ($c_{\mathrm{fft}} = 0.53$, phase factor $1 + kN/2 = 4097$) violates both margins by $12.91$ and $10.20$~orders of magnitude.
+\end{enumerate}
+\end{abstract}
+
+\tableofcontents
+
+% ============================================================================
+\section{Introduction and Engineering Motivation}
+\label{sec:intro}
+% ============================================================================
+
+Formal verification of numerical and continuous-discrete systems sits at the heart of four high-consequence engineering domains: nonlinear cyber-physical control (spacecraft attitude stabilization, autonomous vehicles, power electronics), neural-network safety certification (collision-avoidance advisories, learned control policies), exact discrete optimization (energy grid dispatch, logistics, hardware allocation), and post-quantum or homomorphic cryptographic parameter certification (bootstrapping error probabilities below $2^{-128}$). In all four domains, practical verification pipelines almost universally depend on floating-point arithmetic, unverified linear programming or branch-and-bound solvers, or external SMT solvers.
+
+This reliance creates a well-documented soundness gap. Jia and Rinard~\cite{JiaRinard2021} demonstrated that floating-point rounding discrepancies in supposedly complete neural-network verifiers can be systematically exploited to construct adversarial inputs violating claimed robustness proofs, and software-level floating-point discrepancies remain an active failure mode~\cite{Manino2025}. Similarly, industrial MIP solvers routinely accept primal and dual tolerances of $10^{-6}$ to $10^{-9}$ that can misclassify near-optimal or numerically ill-conditioned instances~\cite{CheungGleixnerSteffy2017}, while subtle parameter or rounding errors in homomorphic encryption noise analyses can silently turn a claimed $2^{-128}$ decryption failure probability into catastrophic decryption corruption~\cite{CGGI2020}.
+
+Proof assistants such as Lean~4~\cite{deMouraUllrich2021} and Mathlib~\cite{Mathlib2020} provide an appealing foundation for eliminating numerical trust: every real-valued safety claim is stated directly against Dedekind/Cauchy reals $\RR$ and checked by a small, audited kernel. Yet a subtle secondary trust gap has emerged inside Lean~4 formalizations themselves: computationally intensive certificates are frequently discharged using \texttt{native\_decide}, which compiles Lean terms to native code and trusts the Lean compiler, bytecode generator, and C runtime via the extra axiom \texttt{Lean.ofReduceBool}. While convenient, invoking \texttt{Lean.ofReduceBool} expands the trusted computing base (TCB) from a few thousand lines of kernel logic to the entire optimizing compiler pipeline.
+
+\subsection{The DyadCert Paradigm: Untrusted Fast Synthesis + Pure-Kernel Checking}
+\label{subsec:paradigm}
+
+\textbf{DyadCert} closes both trust gaps simultaneously through a strict architectural separation illustrated in Figure~\ref{fig:arch}:
+\begin{enumerate}[leftmargin=*,nosep,topsep=3pt]
+  \item \textbf{Untrusted Fast Offline Synthesis (Python~3.14, zero external dependencies):} Lightweight Python scripts perform adaptive spatial subdivision for nonlinear control, mini-batch SGD training and Symbolic Forward-CROWN sweeps for neural networks, and floating-point two-phase Simplex plus Branch-and-Bound with progressive integer dual rounding for 0-1 MIPs. Nothing in the Python synthesis layer is trusted; a bug in Python can at most fail to produce a valid certificate, never cause a false theorem to be accepted.
+  \item \textbf{Compact Exact Certificates:} Each synthesis script emits a pure-data Lean~4 module containing exact integer structures: binary subdivision trees (\BoxTree{}), dyadic quantized network weights (\texttt{NNLayer}), or exact integer Branch-and-Bound trees carrying non-negative integer dual/Farkas multipliers (\MIPTree{}). Across all benchmarks, individual certificates occupy only \texttt{0.3~KB} to \texttt{15.4~KB}.
+  \item \textbf{Pure-Kernel Dyadic and Integer Verification (Lean~4.36.0 \texttt{decide}):} Executable, strictly integer-backed checkers in Lean~4 reduce directly inside the Lean kernel via \texttt{decide} (zero \texttt{native\_decide}, zero floating point, zero external oracles). General, once-and-for-all soundness theorems proved against Mathlib's $\RR$ (or pure $\ZZ$ for MIP) lift the kernel's \texttt{Bool = true} reduction directly to universally quantified continuous or combinatorial theorems.
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}c@{\hspace{5pt}}c@{\hspace{5pt}}c@{\hspace{5pt}}c@{\hspace{5pt}}c@{}}
+\fbox{\begin{minipage}[c]{3.1cm}\centering
+\textbf{Untrusted Synthesis}\\
+(Python~3.14, stdlib)\\[2pt]
+Adaptive BaB, SGD,\\
+Float Simplex / BnB
+\end{minipage}}
+& $\xrightarrow{\text{\,emit data\,}}$ &
+\fbox{\begin{minipage}[c]{2.9cm}\centering
+\textbf{Exact Certificate}\\
+(\texttt{0.3}--\texttt{15.4~KB})\\[2pt]
+\BoxTree{}, \texttt{NNLayer},\\
+\MIPTree{} (pure $\ZZ$)
+\end{minipage}}
+& $\xrightarrow{\text{\,\texttt{decide}\,}}$ &
+\fbox{\begin{minipage}[c]{4.3cm}\centering
+\textbf{Trusted Lean~4.36.0 Kernel}\\
+(zero \texttt{native\_decide})\\[2pt]
+Soundness over $\RR$ / $\ZZ$\\
+\texttt{[propext, Classical.choice,}\\
+\texttt{Quot.sound]}
+\end{minipage}}
+\end{tabular}
+\caption{Decoupled zero-trust architecture of DyadCert. All numerical search, floating-point optimization, and neural training occur offline outside the trusted computing base. Only compact integer certificates and verified pure-kernel checkers enter Lean~4.36.0.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Summary of Verified Benchmarks and Architecture}
+\label{subsec:summary}
+
+Table~\ref{tab:benchmarks} reports end-to-end wall-clock synthesis times, certificate sizes, Lean~4 \texttt{decide} tactic elaboration times, and pure Lean~4 kernel type-checking times across all five engineering domains (six verified benchmarks), measured on Apple Silicon (\texttt{arm64-apple-darwin24.6.0}) under Lean~4.36.0 with \texttt{set\_option profiler true} and \texttt{set\_option profiler.threshold 1}. Total cumulative kernel type-checking time across all six benchmarks is \texttt{11.9~s}, and a complete clean from-scratch build (\texttt{rm -rf .lake/build \&\& lake build}) of all 13~Lean modules (\texttt{5,042}~LOC) completes in \texttt{24.23~s} with zero warnings under \texttt{warningAsError = true}, \texttt{autoImplicit = false}, and \texttt{relaxedAutoImplicit = false}. Table~\ref{tab:modules} breaks down the exact module architecture across Lean~4.36.0 and Python~3.14.
+
+\begin{table}[htbp]
+\centering
+\caption{End-to-end wall-clock benchmarks across all five verified domains in DyadCert. Python synthesis times are measured with \texttt{time.perf\_counter()} in zero-dependency standard-library Python~3.14. Lean~4.36.0 times separate \texttt{decide} tactic elaboration from pure kernel type-checking (zero \texttt{native\_decide}). Cumulative kernel check time across all six benchmarks is \texttt{11.9~s}.}
+\label{tab:benchmarks}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}p{2.7cm}p{5.0cm}rrrrr@{}}
+\toprule
+\textbf{Benchmark} & \textbf{Certified Property \& Scale} & \textbf{Synth} & \textbf{Cert} & \textbf{\texttt{decide}} & \textbf{Kernel} & \textbf{Total} \\
+\midrule
+1. Pendulum Lyapunov & $V > 0$, $\nabla V \cdot f < 0$ on $[-3,3]^2 \setminus (-1/16,1/16)^2$ ($\sin x_1$, 428~leaves: 130~$V$ + 298~$\dot{V}$) & 12.30~ms & 9.3~KB & 8.23~s & 5.84~s & 14.07~s \\
+2. 4D ACC CBF & $\exists u \in [-6,3],\, \nabla h \cdot f + \tfrac{1}{2}h \ge 0$ on $[0,200]\times[0,35]^2\times[-0.1,0.1]$ (7~leaves) + all-time invariance & 0.23~ms & 0.3~KB & 98.3~ms & 102~ms & 0.20~s \\
+3a. \texttt{ReLU} NN & \texttt{6->20->16->2} (510~params, 98.0\% acc), $\eps = 5/16$; IBP fails ($-1.9516$), CROWN $> 1/2$ & 1{,}818~ms & 3.1~KB & 485~ms & 592~ms & 1.08~s \\
+3b. \texttt{tanh} NN & \texttt{4->16->12->2} (310~params, 97.9\% acc), $\eps = 9/32$; IBP fails ($-0.1931$), CROWN $> 1/16$ & 1{,}187~ms & 1.8~KB & 2.40~s & 1.84~s & 4.24~s \\
+4. 28-Var 0-1 MIP & Exact $z^* = 599$ over $2^{28}$ schedules, 5~constr., gap $15.20$ (303~br., 301~dual + 3~Farkas) & 248.24~ms & 15.4~KB & 5.40~s & 3.49~s & 8.89~s \\
+5. TFHE-64/128 & 144-bit \texttt{DInt.exp (-90)} $< 2^{-129}$ certifying $< 2^{-128}$ PBS failure (199.4-bit Core-SVP) & direct & 0.0~KB & 47.4~ms & 36.4~ms & 0.08~s \\
+\midrule
+\textbf{Cumulative} & \textbf{22 headline theorems, 13 witness theorems} & & \textbf{29.9~KB} & \textbf{16.66~s} & \textbf{11.90~s} & \textbf{28.56~s} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Complete module architecture of DyadCert (\texttt{5,042}~LOC Lean~4.36.0 across 13~files plus \texttt{1,346}~LOC zero-dependency Python~3.14 across 3~files; every Lean module is $\le 1{,}395$~LOC).}
+\label{tab:modules}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}lr>{\raggedright\arraybackslash}p{8.8cm}@{}}
+\toprule
+\textbf{File} & \textbf{LOC} & \textbf{Role} \\
+\midrule
+\texttt{DyadCert/Interval.lean} & 772 & Outward-rounded \DInt{} ring, lattice, activation, and division primitives over $\RR$. \\
+\texttt{DyadCert/Transcendental.lean} & 1{,}150 & Unconditional arbitrary-precision \texttt{exp}, \texttt{sigmoid}, \texttt{tanh}, \texttt{sin}, \texttt{cos}. \\
+\texttt{DyadCert/Core.lean} & 472 & Public re-export, 21-op \texttt{Expr} AST, \texttt{evalDInt\_sound}, zero-seam \BoxTree{} checkers. \\
+\texttt{DyadCert/NonlinearControl.lean} & 413 & Benchmarks~1 and~2: pendulum Lyapunov, 4D ACC CBF, Mathlib ODE invariance. \\
+\texttt{DyadCert/NonlinearControlCerts.lean} & 33 & Auto-generated \BoxTree{} certificates for Benchmarks~1 and~2 (\texttt{9,647}~bytes). \\
+\texttt{DyadCert/NeuralSafetyCore.lean} & 1{,}395 & Real NN semantics, IBP, Symbolic Forward-CROWN (\AffineForm{}), \texttt{ReLU}/\texttt{tanh}. \\
+\texttt{DyadCert/NeuralSafetyData.lean} & 35 & Quantized dyadic weights of SGD-trained \texttt{reluNet} and \texttt{tanhNet} (\texttt{4,881}~bytes). \\
+\texttt{DyadCert/NeuralSafety.lean} & 102 & Benchmarks~3a and~3b: IBP failure proofs and CROWN $\linf$ safety certificates. \\
+\texttt{DyadCert/MIPCertCore.lean} & 405 & Exact integer \MIPTree{} verifier (\texttt{checkMIPCert\_sound}); zero Mathlib $\RR$. \\
+\texttt{DyadCert/MIPCertData.lean} & 33 & 28-var, 5-constraint dispatch MIP instance and 304-leaf tree (\texttt{15,432}~bytes). \\
+\texttt{DyadCert/MIPCert.lean} & 61 & Benchmark~4 global optimality theorems (\texttt{List Int} and \texttt{Fin 28 -> Bool}). \\
+\texttt{DyadCert/TFHENoise.lean} & 164 & 144-bit \texttt{exp(-90)} bound, CGGI19 variance model, TFHE-64/128 certificates. \\
+\texttt{DyadCert.lean} & 7 & Top-level library root importing all components. \\
+\midrule
+\textbf{Total Lean~4.36.0 (13 modules)} & \textbf{5{,}042} & \textbf{0 \texttt{sorry}, 0 custom \texttt{axiom}, 0 \texttt{native\_decide}, 0 warnings (\texttt{24.23~s} build).} \\
+\midrule
+\texttt{scripts/synth\_control.py} & 339 & Bit-exact Python mirror of \DInt{} + adaptive \BoxTree{} synthesizer (Benchmarks~1--2). \\
+\texttt{scripts/synth\_neural.py} & 563 & Pure-Python mini-batch SGD trainer + IBP/CROWN sweep + Lean exporter (Benchmark~3). \\
+\texttt{scripts/synth\_mip.py} & 444 & Pure-Python two-phase Simplex + BnB + exact integer dual/Farkas extractor (Benchmark~4). \\
+\midrule
+\textbf{Total Python~3.14 (3 scripts)} & \textbf{1{,}346} & \textbf{Zero external dependencies (standard library only).} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Contributions and Honest Positioning}
+\label{subsec:positioning}
+
+DyadCert is designed as a practical, inspectable, and fully verified reference architecture rather than a replacement for GPU-accelerated industrial solvers. Specifically, our contributions are:
+\begin{enumerate}[leftmargin=*,nosep,topsep=3pt]
+  \item \textbf{Unconditional Pure-Kernel Dyadic Engine:} A self-contained arbitrary-precision outward-rounded interval and transcendental library in Lean~4.36.0 whose soundness theorems hold unconditionally for \emph{all} $x \in \RR$ and \emph{all} precisions $p \in \NN$ (including $p = 0$), with zero seam gaps under adaptive bisection.
+  \item \textbf{End-to-End Multi-Domain Certification Without \texttt{native\_decide}:} Five concrete, non-trivial engineering benchmarks spanning nonlinear ODE stability, 4D control barrier invariance, trained \texttt{ReLU} and smooth \texttt{Real.tanh} neural robustness, exact 0-1 MIP optimality over $2^{28}$ schedules, and 144-bit homomorphic encryption tail safety, all discharged purely inside Lean's kernel in \texttt{11.9~s} combined.
+  \item \textbf{Symbolic Forward-CROWN for Smooth \texttt{Real.tanh} in a Proof Assistant:} A fully machine-checked zonotope propagator combining optimal DeepZ/CROWN triangle \texttt{ReLU} relaxations with a Mean Value Theorem derivative-slope \texttt{Real.tanh} relaxation and automatic monotone interval fallback that strictly dominates IBP across all tested perturbation radii.
+  \item \textbf{Transparent Specification Auditing and Honest Boundaries:} Beyond kernel soundness, we document authentic bugs caught during development and independent adversarial auditing (including an algebraic coefficient mismatch in an initial pendulum Lie derivative and cryptographic parameter/variance specification errors in an initial draft of \texttt{TFHENoise.lean}), alongside explicit scaling boundaries and memory trade-offs.
+\end{enumerate}
+
+% ============================================================================
+\section{Pure-Kernel Dyadic Interval and Transcendental Engine}
+\label{sec:engine}
+% ============================================================================
+
+The foundation of DyadCert consists of three layered modules: \texttt{DyadCert/Interval.lean} (772~LOC), \texttt{DyadCert/Transcendental.lean} (1{,}150~LOC), and \texttt{DyadCert/Core.lean} (472~LOC).
+
+\subsection{Outward-Rounded Arbitrary-Precision Dyadic Intervals (\DInt{})}
+\label{subsec:dint}
+
+\begin{definition}[Dyadic Interval and Real Membership]
+\label{def:dint}
+A \emph{dyadic interval} is a triple $I = \langle \mathrm{lo}, \mathrm{hi}, p \rangle \in \ZZ \times \ZZ \times \NN$ (\DInt{}). It is \emph{valid} (\texttt{DInt.valid}) if $\mathrm{lo} \le \mathrm{hi}$, and its real membership semantics (\texttt{DInt.mem}) is
+\[
+  I.\mathrm{mem}(x) \;\;:\!\!\iff\;\; \frac{\mathrm{lo}}{2^p} \;\le\; x \;\le\; \frac{\mathrm{hi}}{2^p}
+  \qquad (x \in \RR).
+\]
+\end{definition}
+
+All outward rounding reduces to two exact Euclidean integer division primitives on $\ZZ$ for positive denominators $b > 0$:
+\[
+  \fdiv(a, b) := a / b \quad (\text{Lean's Euclidean \texttt{Int.ediv}}), \qquad
+  \cdiv(a, b) := -((-a) / b).
+\]
+Using \texttt{Int.emod\_nonneg} and \texttt{Int.mul\_ediv\_add\_emod}, \texttt{Interval.lean} proves unconditionally for all $a, b \in \ZZ$ with $0 < b$:
+\begin{equation}
+\label{eq:fdiv-cdiv}
+  \fdiv(a, b) \;\le\; \frac{a}{b} \;\le\; \cdiv(a, b) \quad \text{in } \RR.
+\end{equation}
+Powers of two are computed via \texttt{pow2Z p := Int.ofNat (2 \textasciicircum{} p)}, which leverages Lean's GMP-accelerated big-integer kernel arithmetic.
+
+Every interval primitive preserves real membership unconditionally across arbitrary precisions $p, q \in \NN$:
+\begin{itemize}[leftmargin=*,nosep,topsep=3pt]
+  \item \textbf{Rescaling (\texttt{DInt.rescale}):} Increasing precision $p' > p$ multiplies both endpoints exactly by $2^{p'-p}$; decreasing precision $p' < p$ applies outward rounding $\langle \fdiv(\mathrm{lo}, 2^{p-p'}), \cdiv(\mathrm{hi}, 2^{p-p'}), p' \rangle$.
+  \item \textbf{Mixed-Precision Multiplication (\texttt{DInt.mul}):} Given $I$ at precision $p_1$ and $J$ at precision $p_2$, the four endpoint products $\{a b : a \in \{\mathrm{lo}_I, \mathrm{hi}_I\},\, b \in \{\mathrm{lo}_J, \mathrm{hi}_J\}\}$ are bounded by $\min/\max$ and outwardly divided by $2^{\min(p_1, p_2)}$ at output precision $\max(p_1, p_2)$, exploiting $2^{p_1} 2^{p_2} = 2^{\min(p_1,p_2)} 2^{\max(p_1,p_2)}$ (\texttt{min\_add\_max}) across all four sign quadrants without rescaling inputs.
+  \item \textbf{Tight Squaring and Powers (\texttt{DInt.sq}, \texttt{DInt.pow}):} Whenever $\mathrm{lo} \le 0 \le \mathrm{hi}$, \texttt{DInt.sq} returns exact lower bound $0$ and upper bound $\cdiv(\max(\mathrm{lo}^2, \mathrm{hi}^2), 2^p)$; otherwise it takes $\fdiv(\min(\mathrm{lo}^2, \mathrm{hi}^2), 2^p)$. Preserving $x^2 \ge 0$ eliminates sign-loss blowup in quadratic Lyapunov functions, drag terms, and trigonometric series.
+  \item \textbf{Lattice, Activation, Reciprocal, and Widening:} Exact aligned \texttt{add}, \texttt{sub}, \texttt{max}, \texttt{min}, exact \texttt{neg}, \texttt{scaleInt}, \texttt{relu}, tight sign-aware \texttt{abs}, outward \texttt{divNat} ($n > 0$), \texttt{ofRat} ($\mathrm{den} > 0$), reciprocal \texttt{inv} ($0 < I.\mathrm{lo}$, dividing $2^{2p}$ by $\mathrm{hi}$ and $\mathrm{lo}$), \texttt{div}, symmetric ulp widening \texttt{widen}, and sound intersection \texttt{clamp}.
+\end{itemize}
+
+\subsection{Unconditional Verified Transcendentals}
+\label{subsec:transcendental}
+
+A frequent weakness of verified numerical libraries is imposing restrictive range preconditions (such as $|x| \le 1$ or $p \ge 16$) on transcendental lemmas. In \texttt{DyadCert/Transcendental.lean}, all five transcendental soundness theorems hold unconditionally for \emph{every} $x \in \RR$, \emph{every} $I : \DInt{}$, and \emph{every} precision $p \in \NN$:
+
+\begin{theorem}[Unconditional Transcendental Soundness]
+\label{thm:transcendental}
+For every $x \in \RR$ and every $I : \DInt{}$ satisfying $I.\mathrm{mem}(x)$:
+\begin{enumerate}[leftmargin=*,nosep,topsep=2pt]
+  \item \texttt{DInt.exp\_mem}: $I.\mathrm{exp}.\mathrm{mem}(\exp x)$.
+  \item \texttt{DInt.sigmoid\_mem}: $I.\mathrm{sigmoid}.\mathrm{mem}(\sigma(x))$, where $\sigma(x) := (1 + e^{-x})^{-1}$.
+  \item \texttt{DInt.tanh\_mem}: $I.\mathrm{tanh}.\mathrm{mem}(\tanh x)$.
+  \item \texttt{DInt.sin\_mem} and \texttt{DInt.cos\_mem}: $I.\mathrm{sin}.\mathrm{mem}(\sin x)$ and $I.\mathrm{cos}.\mathrm{mem}(\cos x)$.
+\end{enumerate}
+\end{theorem}
+
+We summarize the verified proof mechanisms underlying Theorem~\ref{thm:transcendental}:
+
+\paragraph{Exponential (\texttt{DInt.exp}).}
+For a dyadic point $m / 2^p$, automatic range reduction \texttt{expHalves} chooses
+\[
+  h := \begin{cases} 0 & \text{if } 4|m| \le 2^p, \\ \lfloor \log_2(4|m|) \rfloor + 1 - p & \text{otherwise}, \end{cases}
+\]
+which Lean proves satisfies $4|m| \le 2^{h+p}$ and hence $|t| \le 1/4$ for $t := (m/2^p)/2^h$. On the outward enclosure $r$ of $t$, \texttt{dExpSmall} evaluates the Taylor partial sum $\sum_{j=0}^{N} t^j / j!$ at precision-adaptive degree $N = \texttt{expOrder}(p)$ ($9$ for $p \le 24$, $13$ for $p \le 44$, and $\lfloor p/4 \rfloor + 8$ for high precision, e.g., $N = 44$ at $p = 144$) and widens by
+\[
+  u := \cdiv\!\left(2 \cdot 2^p,\; 4^{N+1} (N+1)!\right),
+\]
+justified via Mathlib's \texttt{Real.exp\_bound} since $(N+2)/((N+1)!(N+1)) \le 2/(N+1)!$. Repeated tight squaring \texttt{dSquarePow} computes $\exp(m/2^p) = (\exp t)^{2^h}$, clamps the lower endpoint to $\ge 0$ via $\exp > 0$, and monotonicity of $\exp$ lifts point enclosures at $I.\mathrm{lo}$ and $I.\mathrm{hi}$ to arbitrary $x \in I$.
+
+\paragraph{Overflow-Free Sigmoid and Hyperbolic Tangent (\texttt{DInt.sigmoid}, \texttt{DInt.tanh}).}
+Evaluating $(1 + e^{-x})^{-1}$ naively for $x \ll 0$ overflows exponentially. \texttt{dSigmoidPt} splits on the sign of $m$: for $m \ge 0$ it evaluates $(1 + \texttt{dExpPt}(p, -m))^{-1}$; for $m < 0$ it evaluates $1 - (1 + \texttt{dExpPt}(p, m))^{-1}$, justified by the exact algebraic identity $\sigma(x) = 1 - (1 + e^x)^{-1}$ (\texttt{realSigmoid\_neg\_branch}). Thus \texttt{dExpPt} is \emph{exclusively} invoked on non-positive arguments. Because $(\texttt{dExpPt}\ p\ m).\mathrm{lo} \ge 0$ unconditionally, $1 + \texttt{dExpPt}$ has strictly positive lower endpoint (\texttt{dAdd\_one\_dExpPt\_lo\_pos}), discharging the precondition of \texttt{DInt.inv\_mem} with zero side conditions. Finally, \texttt{DInt.tanh} applies the verified identity $\tanh(x) = 2\sigma(2x) - 1$ (\texttt{real\_tanh\_eq\_two\_sigmoid\_sub\_one}) and clamps to $[-1, 1]$.
+
+\paragraph{Quadratically Tight Centered Sine and Cosine (\texttt{DInt.sin}, \texttt{DInt.cos}).}
+Because $\sin$ and $\cos$ are non-monotone, endpoint evaluation does not suffice. First, \texttt{cos\_sin\_alternating\_bounds} proves by induction on $m \in \NN$ and \texttt{monotoneOn\_of\_deriv\_nonneg} that for all $t \ge 0$, the alternating partial sums $C_k(t) = \sum_{j=0}^{k} (-1)^j t^{2j}/(2j)!$ and $S_k(t) = \sum_{j=0}^{k} (-1)^j t^{2j+1}/(2j+1)!$ satisfy
+\[
+  C_{2m+1}(t) \le \cos t \le C_{2m}(t), \qquad S_{2m+1}(t) \le \sin t \le S_{2m}(t).
+\]
+On $t \in [0, 1]$, \texttt{dSinCosSmall} evaluates $S_{2m}$ and $C_{2m}$ at $m = \texttt{trigOrder}(p)$, widening by $\cdiv(2^p, (4m+3)!)$ and $\cdiv(2^p, (4m+2)!)$. Arbitrary $m/2^p$ is reduced to $[0, 1]$ by $k = \texttt{trigHalves}(p, m)$ halvings, reconstructed via $k$ double-angle steps $\sin(2t) = 2\sin t \cos t$, $\cos(2t) = 2\cos^2 t - 1$ (\texttt{dDoubleAngle}, clamped to $[-1, 1]$ at every step), and signed by odd/even parity (\texttt{Real.sin\_neg}, \texttt{Real.cos\_neg}). Finally, we prove global second-order Taylor remainders for all $x, c \in \RR$:
+\begin{equation}
+\label{eq:trig-taylor}
+  \bigl|\sin x - (\sin c + \cos c \cdot (x - c))\bigr| \le \frac{(x - c)^2}{2}, \qquad
+  \bigl|\cos x - (\cos c - \sin c \cdot (x - c))\bigr| \le \frac{(x - c)^2}{2}.
+\end{equation}
+On any interval $I$ with width $< 4$ (returning $[-1, 1]$ directly if $4 \cdot 2^p \le I.\mathrm{hi} - I.\mathrm{lo}$), \texttt{DInt.sin} expands around the midpoint $c = \fdiv(I.\mathrm{lo} + I.\mathrm{hi}, 2)/2^p$ with half-width $\mathrm{rad} = \max(\mathrm{mid} - I.\mathrm{lo}, I.\mathrm{hi} - \mathrm{mid})$, adding the quadratic remainder $\cdiv(\mathrm{rad}^2, 2 \cdot 2^p)$ and clamping to $[-1, 1]$. Consequently, the over-approximation decays as $O(\mathrm{width}^2)$, dramatically reducing spatial branch-and-bound leaf counts in Benchmarks~1 and~2.
+
+\subsection{Expression AST and Zero-Seam Spatial Branch-and-Bound}
+\label{subsec:boxtree}
+
+\texttt{DyadCert/Core.lean} defines a 21-constructor nonlinear expression AST \texttt{Expr} (integer, rational, and dyadic constants, variables, arithmetic, \texttt{sq}, \texttt{pow}, \texttt{max}, \texttt{min}, \texttt{relu}, \texttt{abs}, \texttt{sin}, \texttt{cos}, \texttt{exp}, \texttt{sigmoid}, \texttt{tanh}, \texttt{scaleInt}, \texttt{divNat}) with exact real semantics \texttt{evalReal} and executable interval evaluator \texttt{evalDInt}. A decidable well-formedness check \texttt{Expr.wf dim e} ensures all denominators are positive and variable indices lie in $[0, \mathrm{dim})$, yielding \texttt{evalDInt\_sound}.
+
+To certify global inequalities over continuous hyper-rectangles $B = [a_0, b_0] \times \dots \times [a_{d-1}, b_{d-1}] \subset \RR^d$, \BoxTree{} represents binary spatial subdivision trees with \texttt{.leaf}, explicit split \texttt{.split dim mid left right}, and midpoint bisection \texttt{.splitHalf dim left right}. Crucially, both \texttt{Box.splitAt\_cover} and \texttt{Box.splitHalf\_cover} prove \emph{zero seam gaps}: for any $x \in B$, splitting by \texttt{by\_cases hle : x dim <= mid / 2\textasciicircum{}p} routes $x$ into either the closed left child or closed right child. If $I.\mathrm{lo} + 1 \ge I.\mathrm{hi}$, \texttt{Box.splitHalf} automatically upscales endpoints $(2 I.\mathrm{lo}, 2 I.\mathrm{hi})$ at precision $p + 1$, preserving exact real endpoints. Three master soundness theorems (\texttt{evalBoxTree\_sound}, \texttt{evalBoxTreeNeg\_sound}, \texttt{evalBoxTreeNonneg\_sound}) discharge strict positivity, strict negativity, and non-negativity across all of $B$ from a single \texttt{decide} check.
+
+% ============================================================================
+\section{Nonlinear Control: Lyapunov Stability and 4D Control Barrier Functions}
+\label{sec:control}
+% ============================================================================
+
+\texttt{DyadCert/\allowbreak NonlinearControl.lean} (413~LOC) and \texttt{DyadCert/\allowbreak NonlinearControlCerts.lean} (33~LOC, \texttt{9,647}~bytes) certify two canonical nonlinear control problems, bridging pure-kernel interval branch-and-bound directly to Mathlib differential calculus.
+
+\subsection{Benchmark~1: Nonlinear Damped Pendulum Lyapunov Stability}
+\label{subsec:pendulum}
+
+Consider the nonlinear damped pendulum (or single-axis spacecraft attitude stabilizer) with exact transcendental restoring torque $-\sin(x_1)$:
+\begin{equation}
+\label{eq:pendulum-ode}
+  x_1' = x_2, \qquad x_2' = -\sin(x_1) - \tfrac{1}{2} x_1 - x_2,
+\end{equation}
+and the quadratic Lyapunov candidate $V(x_1, x_2) = \frac{3}{4} x_1^2 + \frac{1}{2} x_1 x_2 + \frac{1}{2} x_2^2$. Its exact Lie derivative along~\eqref{eq:pendulum-ode} is
+\begin{equation}
+\label{eq:pendulum-vdot}
+  \dot{V}(x_1, x_2) = \nabla V(x) \cdot f(x)
+  = -\!\left(\tfrac{1}{2} x_1 + x_2\right)\sin(x_1) - \tfrac{1}{4} x_1^2 + \tfrac{1}{2} x_1 x_2 - \tfrac{1}{2} x_2^2.
+\end{equation}
+Define the continuous region of attraction $\texttt{PendulumROA}(x_1, x_2) :\iff |x_1| \le 3 \land |x_2| \le 3 \land \frac{1}{16} \le \max(|x_1|, |x_2|)$, spanning $\pm 3\text{ rad} \approx \pm 172^\circ$ (nearly the full circle, well beyond linear small-angle validity). We decompose $[-3, 3]^2 \setminus (-1/16, 1/16)^2$ into four closed dyadic strips at precision $p = 16$:
+\[
+  [\tfrac{1}{16}, 3] \times [-3, 3], \quad [-3, -\tfrac{1}{16}] \times [-3, 3], \quad
+  [-\tfrac{1}{16}, \tfrac{1}{16}] \times [\tfrac{1}{16}, 3], \quad [-\tfrac{1}{16}, \tfrac{1}{16}] \times [-3, -\tfrac{1}{16}].
+\]
+Offline synthesis (\texttt{scripts/synth\_control.py}) splits each box along its widest coordinate until outward dyadic evaluation certifies $V > 0$ or $\dot{V} < 0$, producing 8~trees totaling \texttt{428}~leaves (\texttt{130} for $V$: $55 + 55 + 10 + 10$; \texttt{298} for $\dot{V}$: $125 + 125 + 24 + 24$; \texttt{9.3~KB}) in \texttt{12.30~ms}. Lean~4 discharges all eight \texttt{decide} checks in \texttt{5.84~s} kernel time (\texttt{8.23~s} tactic time).
+
+\begin{theorem}[Certified Pendulum Lyapunov Stability and Trajectory Decay]
+\label{thm:pendulum}
+The following hold in \texttt{DyadCert.NonlinearControl}:
+\begin{enumerate}[leftmargin=*,nosep,topsep=2pt]
+  \item (\texttt{pendulum\_lyapunov\_certified}) For every $(x_1, x_2) \in \RR^2$ satisfying \texttt{PendulumROA}, both $0 < V(x_1, x_2)$ and $\dot{V}(x_1, x_2) < 0$ hold strictly, with zero seam gaps across all four strips.
+  \item (\texttt{pendulum\_trajectory\_lyapunov\_decreasing}) For any functions $x_1, x_2 : \RR \to \RR$ and any $t \in \RR$ satisfying pointwise ODE derivatives \texttt{HasDerivAt x1 (pendulumF1 (x1 t) (x2 t)) t}, \texttt{HasDerivAt x2 (pendulumF2 (x1 t) (x2 t)) t}, and \texttt{PendulumROA (x1 t) (x2 t)}, the composite energy obeys $\frac{d}{dt} V(x_1(t), x_2(t)) = \dot{V}(x_1(t), x_2(t)) < 0$ and $V(x_1(t), x_2(t)) > 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Authentic Kernel Verification Catch]
+During development, an initial hand-expanded draft paired $V = x_1^2 + \frac{1}{2} x_1 x_2 + \frac{1}{2} x_2^2$ with a grouped \texttt{Expr} for $\dot{V}$ containing a miscomputed $x_1 x_2$ coefficient ($1/2$ instead of $1$). Even though the Python script happily certified the mistyped \texttt{Expr}, Lean~4's kernel rejected \texttt{pendVdotExpr\_eval} (\texttt{ring}) immediately, uncovering the algebraic mismatch and yielding the exact verified pair~\eqref{eq:pendulum-vdot}. Independent adversarial sampling of 50{,}239~grid, boundary, and random points confirms $\min V = +1.846 \times 10^{-3} > 0$ and $\max \dot{V} = -1.846 \times 10^{-3} < 0$.
+\end{remark}
+
+\subsection{Benchmark~2: Autonomous Vehicle 4D ACC Control Barrier Function}
+\label{subsec:acc}
+
+Control Barrier Functions (CBFs)~\cite{Ames2017} enforce continuous-time safety invariants via affine-in-control differential inequalities. We formalize a 4D Adaptive Cruise Control (ACC) system over headway gap $d \in [0, 200]\text{ m}$, ego and lead velocities $v_e, v_l \in [0, 35]\text{ m/s}$ ($126\text{ km/h}$), and road grade angle $\theta \in [-1/10, 1/10]\text{ rad}$ ($\pm 5.7^\circ$), with nonlinear quadratic aerodynamic drag and gravity grade disturbance:
+\begin{equation}
+\label{eq:acc-ode}
+  d' = v_l - v_e, \qquad
+  v_e' = u - \!\left(\frac{1}{10} + \frac{v_e}{200} + \frac{v_e^2}{2000}\right) + 10 \sin(\theta), \qquad
+  u \in [-6, 3].
+\end{equation}
+The stopping-distance safety barrier is $h(d, v_e) := d - \frac{3}{2} v_e - \frac{v_e^2}{8}$ with class-$\mathcal{K}$ rate $\alpha = \frac{1}{2}$, defining the safe operating envelope $\texttt{ACCSafeEnvelope}(d, v_e, v_l, \theta)$ by the 4D bounds above together with $h(d, v_e) \ge 0$. The exact Lie derivative is
+\[
+  L_f h(v_e, v_l, \theta, u) = (v_l - v_e) + \!\left(-\tfrac{3}{2} - \tfrac{v_e}{4}\right)\!\left(u - \tfrac{1}{10} - \tfrac{v_e}{200} - \tfrac{v_e^2}{2000} + 10 \sin\theta\right).
+\]
+Why is adaptive branch-and-bound essential? Over the 4D outward dyadic box \texttt{accBox} ($[-6554/65536, 6554/65536] \supset [-1/10, 1/10]$), naive 1-box interval evaluation of $L_f h(x, -5)$ yields $[-28.9254, +106.1122]$ and \emph{fails} to prove positivity because $-v_e$ and $+(v_e/4)(5.1 - 10 \sin\theta)$ exhibit strong interval dependency. Adaptive bisection along $v_e$ resolves this dependency in just \texttt{7}~leaves (\texttt{0.3~KB}, \texttt{0.23~ms} synthesis, \texttt{102~ms} Lean kernel check), certifying $L_f h(x, -5) > 0$ globally (independent numerical optimization confirms true $\min L_f h(x, -5) = +6.1525$ at $(v_e, v_l, \theta) = (0, 0, 0.1)$).
+
+\begin{theorem}[4D ACC CBF Admissibility and All-Time Collision Avoidance]
+\label{thm:acc}
+The following hold in \texttt{DyadCert.NonlinearControl}:
+\begin{enumerate}[leftmargin=*,nosep,topsep=2pt]
+  \item (\texttt{acc\_cbf\_admissible}) For every $(d, v_e, v_l, \theta)$ in \texttt{ACCSafeEnvelope}, there exists $u \in [-6, 3]$ (witnessed by $u = -5$) such that $L_f h(v_e, v_l, \theta, u) + \frac{1}{2} h(d, v_e) \ge 0$.
+  \item (\texttt{cbf\_forward\_invariance}) For any $\alpha \in \RR$ and differentiable $h : \RR \to \RR$ with derivative $h'$, if $h(0) \ge 0$ and $h'(t) + \alpha h(t) \ge 0$ for all $t \ge 0$, then $h(t) \ge h(0) e^{-\alpha t} \ge 0$ for all $t \ge 0$.
+  \item (\texttt{acc\_collision\_avoidance\_all\_time}) For \emph{arbitrary} time-varying differentiable trajectories $d, v_e, v_l, \theta, u : \RR \to \RR$ obeying~\eqref{eq:acc-ode}, starting in $h(d(0), v_e(0)) \ge 0$ and satisfying the CBF inequality for all $t \ge 0$ (including on the boundary $h(t) = 0$), the headway satisfies $d(t) \ge \frac{3}{2} v_e(t) + \frac{1}{8} v_e(t)^2$ for all $t \ge 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+Theorem~\ref{thm:acc}(2) defines the integrating factor $g(s) := e^{\alpha s} h(s)$, proves $g'(s) = e^{\alpha s}(h'(s) + \alpha h(s)) \ge 0$ on $[0, \infty)$, invokes Mathlib's \texttt{monotoneOn\_of\_deriv\_nonneg} on \texttt{Set.Ici 0} to obtain $e^{\alpha t} h(t) \ge h(0)$, and multiplies by $e^{-\alpha t} > 0$. Part~(3) applies the chain rule to $h(d(s), v_e(s))$, confirms algebraic identity with $L_f h$ via \texttt{ring}, and invokes Part~(2) with $\alpha = 1/2$. Importantly, Part~(3) imposes \emph{no} constant-control restriction: while $u = -5$ certifies pointwise admissibility everywhere in \texttt{ACCSafeEnvelope}, a physical closed-loop controller can switch smoothly to $u = 0.1 - 10\sin\theta$ as $v_e \to 0^+$ to maintain non-negative speed while preserving $h' + \frac{1}{2} h \ge 0$.
+\end{proof}
+
+% ============================================================================
+\section{Symbolic Forward-CROWN for \texttt{ReLU} and Smooth \texttt{tanh} Neural Networks}
+\label{sec:neural}
+% ============================================================================
+
+The neural certification stack comprises \texttt{DyadCert/NeuralSafetyCore.lean} (1{,}395~LOC), \texttt{NeuralSafetyData.lean} (35~LOC, \texttt{4,881}~bytes), and \texttt{NeuralSafety.lean} (102~LOC), which formalize exact real-valued multi-layer neural networks and certify continuous $\linf$ robustness margins purely inside Lean~4's kernel.
+
+\subsection{Exact Real Semantics and Failure of Naive IBP}
+\label{subsec:ibp}
+
+A quantized dyadic feed-forward layer \texttt{NNLayer} stores integer weight rows $W_{j,k} \in \ZZ$, integer biases $b_j \in \ZZ$, weight precision $w_p \in \NN$, and activation $\phi \in \{\mathrm{id}, \relu, \tanh\}$. Its exact real semantics \texttt{evalLayerReal} maps $x \in \RR^n$ to
+\[
+  y_j = \phi\!\left(\frac{b_j}{2^{w_p}} + \sum_{k} \frac{W_{j,k}}{2^{w_p}} x_k\right),
+\]
+composed across layers to define \texttt{evalNN : (Fin n -> R) -> (Fin m -> R)}.
+
+As a verified baseline, \texttt{evalNNIBP} implements outward-rounded Interval Bound Propagation (IBP)~\cite{Gowal2019}, proved sound in \texttt{evalNNIBP\_sound} and \texttt{ibpVerify\_sound}. While fast, IBP discards all linear correlations between neurons sharing the same input perturbations; after two hidden layers, sign cancellations in $y_0(x) - y_1(x)$ are completely lost, causing IBP to collapse on non-trivial perturbation radii.
+
+\subsection{Pure-Kernel Symbolic Forward-CROWN (\AffineForm{} Zonotope)}
+\label{subsec:crown}
+
+To preserve cross-layer linear dependencies, we formalize symbolic affine forms (zonotopes) over shared unit noise symbols $e = (e_0, \dots, e_{n-1}) \in [-1, 1]^n$ (\texttt{UnitNoise n e}):
+
+\begin{definition}[Symbolic Affine Form and Membership]
+\label{def:affineform}
+An \AffineForm{} is a tuple $A = \langle c, g, r, p \rangle \in \ZZ \times \ZZ^n \times \ZZ \times \NN$. For $e \in [-1, 1]^n$ and $z \in \RR$, membership (\texttt{AffineForm.mem}) holds if $r \ge 0$ and
+\[
+  \left| z - \left(\frac{c}{2^p} + \sum_{i=0}^{n-1} \frac{g_i}{2^p} e_i\right) \right| \;\le\; \frac{r}{2^p}.
+\]
+\end{definition}
+
+Every \AffineForm{} concretizes soundly to a dyadic interval $A.\texttt{toDInt} := \langle c - R, c + R, p \rangle$ where $R := r + \sum_{i=0}^{n-1} |g_i|$ (\texttt{AffineForm.toDInt\_mem}). Crucially, symbolic subtraction \texttt{AffineForm.sub} subtracts centers and generators componentwise while adding radii, preserving cancellations in the final safety margin $y_0(x) - y_1(x)$ before concretization (\texttt{AffineForm.sub\_mem}).
+
+\paragraph{Exact Rounding Accounting.}
+Whenever an affine transformation $y \approx (\lambda / 2^p) z + c_{\mathrm{off}} / 2^p$ with approximation error $\le r_{\mathrm{err}} / 2^p$ is applied to $A$ (\texttt{affineLinearTransform}), floor-dividing the scaled center and each of the $n$ generators by $S = 2^p$ introduces at most $1$ ulp error per coordinate (\texttt{abs\_sub\_fdiv\_le\_one}). Lemma~\texttt{affineLinearTransform\_mem} proves unconditionally that adding $1 + n$ ulps to the ceiling-rounded radius $\cdiv(|\lambda| r, S) + r_{\mathrm{err}} + 1 + n$ preserves exact membership over $\RR$. Identical $1 + n$ ulp accounting certifies each dense linear layer (\texttt{evalLayerCROWN\_sound}).
+
+\paragraph{Optimal DeepZ/CROWN \texttt{ReLU} Relaxation (\texttt{affineRelu}).}
+Given pre-activation form $A$ with concretization $I = A.\texttt{toDInt} = [l/2^p, u/2^p]$:
+\begin{itemize}[leftmargin=*,nosep,topsep=2pt]
+  \item If $l \ge 0$, \texttt{affineRelu} returns $A$ identically; if $u \le 0$, it returns exact zero $\langle 0, \mathbf{0}, 0, p \rangle$.
+  \item If $l < 0 < u$ (strictly guaranteeing $u - l > 0$, eliminating any division-by-zero corner case), it computes the DeepZ/CROWN chord slope $\lambda := \fdiv(u S, u - l) \in [0, S]$~\cite{Singh2018,Zhang2018}, upper-bounds the vertical chord discrepancy by $M := \max(\lambda(-l), (S - \lambda)u)$, sets offset $\mathrm{half} := \fdiv(M, 2S)$ and error $\mathrm{err} := \cdiv(M, S) - \mathrm{half}$, and delegates to \texttt{affineLinearTransform\_mem} (\texttt{affineRelu\_mem}).
+\end{itemize}
+
+\paragraph{MVT Derivative-Slope Smooth \texttt{Real.tanh} Relaxation (\texttt{affineTanh}).}
+Smooth non-convex activations like $\tanh$ have an inflection point at $0$, complicating piecewise-linear bounds. Our verified algorithm \texttt{affineTanh} operates directly on any concretized interval $I = A.\texttt{toDInt}$:
+\begin{enumerate}[leftmargin=*,nosep,topsep=2pt]
+  \item Compute the verified interval image $t_I := I.\mathrm{tanh}$ (midpoint $t_{\mathrm{mid}}$, half-width $t_{\mathrm{rad}}$) and enclose the exact derivative $\tanh'(z) = 1 - \tanh^2(z)$ (\texttt{hasDerivAt\_real\_tanh}) via $d_I := 1 - t_I^2$.
+  \item Choose midpoint slope $\lambda := \fdiv(d_I.\mathrm{lo} + d_I.\mathrm{hi}, 2)$ with slope half-width $\delta_{\mathrm{slope}} := \max(\lambda - d_I.\mathrm{lo}, d_I.\mathrm{hi} - \lambda)$.
+  \item Let $c = \mathrm{mid}/2^p \in I$ with interval half-width $\mathrm{rad}_I / 2^p$. Applying Mathlib's Mean Value Theorem (\texttt{Convex.norm\_image\_\allowbreak sub\_le\_of\_norm\_\allowbreak hasDerivWithin\_le}) to $g(t) := \tanh(t) - (\lambda/2^p) t$ over the convex interval $I$ yields
+  \[
+    \left|\tanh(z) - \tanh(c) - \frac{\lambda}{2^p}(z - c)\right| \;\le\; \frac{\delta_{\mathrm{slope}}}{2^p} |z - c| \;\le\; \frac{\cdiv(\delta_{\mathrm{slope}} \cdot \mathrm{rad}_I, S)}{2^p}.
+  \]
+  \item Enclosing $\tanh(c)$ via \texttt{(DInt.ofDyad mid p).tanh} (center $t_c$, radius $t_e$) and applying \texttt{affineLinearTransform} to the shifted form $A - c$ produces a candidate form \texttt{linForm}.
+  \item \textbf{Automatic Monotone Fallback:} If $\texttt{linForm.rad} < t_{\mathrm{rad}}$, return \texttt{linForm}; otherwise fall back cleanly to the tight generator-free monotone enclosure $\langle t_{\mathrm{mid}}, \mathbf{0}, t_{\mathrm{rad}}, p \rangle$.
+\end{enumerate}
+This fallback guarantees that \texttt{affineTanh} never loses tightness on wide or saturated neurons while retaining full symbolic cancellations in the active linear regime (\texttt{affineTanh\_mem}).
+
+\begin{theorem}[Master Symbolic Forward-CROWN Soundness: \texttt{crownVerify\_sound}]
+\label{thm:crown}
+Let $p \in \NN$, $m \ge 2$, $x_0 \in \ZZ^n$, $\eps \ge 0$, and $\mathrm{margin} \in \ZZ$. If \texttt{checkSafetyMargin p net x0 eps margin = true}, then for every continuous input $x : \mathrm{Fin}\ n \to \RR$ satisfying $|x_i - x_{0,i}/2^p| \le \eps/2^p$ for all $i$,
+\[
+  \frac{\mathrm{margin}}{2^p} \;<\; \texttt{evalNN net}\ x\ 0 - \texttt{evalNN net}\ x\ 1.
+\]
+\end{theorem}
+
+Note that \texttt{crownVerify\_sound} handles both $\eps = 0$ (singleton input) and $\eps > 0$ explicitly by constructing the witness noise vector $e_i := (x_i - x_{0,i}/2^p) / (\eps / 2^p) \in [-1, 1]$ for $\eps > 0$ and $e_i := 0$ for $\eps = 0$.
+
+\subsection{Benchmarks~3a and~3b: Trained 3-Layer \texttt{ReLU} and \texttt{Real.tanh} Networks}
+\label{subsec:nn-results}
+
+Both networks were genuinely trained from scratch in pure Python via mini-batch SGD with backpropagation on 1{,}000~samples for 35~epochs (\texttt{scripts/synth\_neural.py}), quantized to exact dyadic weights at $w_p = 8$ ($2^{-8}$), and verified at internal precision $p = 16$ ($2^{-16}$):
+\begin{itemize}[leftmargin=*,nosep,topsep=3pt]
+  \item \textbf{Benchmark~3a (\texttt{reluNet}, \texttt{6->20->16->2}):} 510~parameters (472~weights, 98.9\% nonzero, mean $|w| = 0.1886$, max $|w| = 1.1758$, plus 38~biases), 98.0\% training accuracy (\texttt{1,818~ms} SGD), modeling a 6D collision-avoidance advisory policy around $x_0 = (0.5, 0.375, -0.25, 0.25, 0.5, -0.25)$ (output margin $+6.580$ at $x_0$; empirical minimum over all $2^6 = 64$ corners and 20{,}000~samples at $\eps = 5/16$ is $+2.2393$).
+  \item \textbf{Benchmark~3b (\texttt{tanhNet}, \texttt{4->16->12->2}):} 310~parameters (280~weights, 98.9\% nonzero, mean $|w| = 0.2161$, max $|w| = 0.8789$, plus 30~biases), 97.9\% training accuracy (\texttt{1,187~ms} SGD), modeling a 4D smooth attitude-control policy around $x_0 = (0.5, 0.375, -0.25, 0.25)$ (output margin $+7.078$ at $x_0$; empirical minimum over all $2^4 = 16$ corners and 20{,}000~samples at $\eps = 9/32$ is $+1.3635$).
+\end{itemize}
+
+Table~\ref{tab:nn-sweep} compares naive IBP against Symbolic Forward-CROWN across increasing $\linf$ perturbation radii. CROWN strictly outperforms IBP at every radius on both architectures. At the highlighted critical radii, Lean~4's pure kernel proves \emph{both} that IBP fails (\texttt{relu\_ibp\_fails}, \texttt{tanh\_ibp\_fails}) and that Symbolic Forward-CROWN certifies strict safety across the entire continuous $\linf$ ball (\texttt{relu\_collision\_avoidance\_certified}: margin $> 1/2$ in \texttt{592~ms} kernel time; \texttt{tanh\_attitude\_policy\_certified}: margin $> 1/16$ in \texttt{1.84~s} kernel time).
+
+\begin{table}[htbp]
+\centering
+\caption{Comparison of verified IBP vs.\ Symbolic Forward-CROWN margin lower bounds ($y_0 - y_1$) on Benchmarks~3a and~3b at precision $p = 16$. Bold rows denote the kernel-certified separation regimes where IBP is proved to fail while CROWN certifies strict safety.}
+\label{tab:nn-sweep}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular}{@{}p{2.6cm}lrr>{\raggedright\arraybackslash}p{5.0cm}@{}}
+\toprule
+\textbf{Network} & \textbf{$\linf$ Radius $\eps$} & \textbf{IBP Lower Bd} & \textbf{CROWN Lower Bd} & \textbf{Outcome} \\
+\midrule
+\multirow{4}{2.6cm}{\texttt{reluNet}\newline $6\to 20\to 16\to 2$\newline (510~params)}
+ & $1/16 = 0.0625$ & $+5.6853$ & $+6.1077$ & Both pass (CROWN tighter) \\
+ & $1/8 = 0.1250$ & $+4.6897$ & $+5.6019$ & Both pass ($+0.91$ tighter) \\
+ & $1/4 = 0.2500$ & $+1.0561$ & $+3.8283$ & Both pass ($3.6\times$ tighter) \\
+ & $\mathbf{5/16 = 0.3125}$ & $\mathbf{-1.9516}$ & $\mathbf{+0.9931}$ & \textbf{IBP fails; CROWN $> 1/2$ (\texttt{592~ms})} \\
+\midrule
+\multirow{5}{2.6cm}{\texttt{tanhNet}\newline $4\to 16\to 12\to 2$\newline (310~params)}
+ & $1/16 = 0.0625$ & $+6.1816$ & $+6.2441$ & Both pass (CROWN tighter) \\
+ & $1/8 = 0.1250$ & $+4.9255$ & $+5.0832$ & Both pass (CROWN tighter) \\
+ & $3/16 = 0.1875$ & $+3.2043$ & $+3.4991$ & Both pass (CROWN tighter) \\
+ & $1/4 = 0.2500$ & $+1.0174$ & $+1.3149$ & Both pass (CROWN tighter) \\
+ & $\mathbf{9/32 = 0.28125}$ & $\mathbf{-0.1931}$ & $\mathbf{+0.1239}$ & \textbf{IBP fails; CROWN $> 1/16$ (\texttt{1.84~s})} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================================================
+\section{Zero-Float Exact 0-1 MIP Optimality Certification}
+\label{sec:mip}
+% ============================================================================
+
+\texttt{DyadCert/MIPCertCore.lean} (405~LOC), \texttt{MIPCertData.lean} (33~LOC, \texttt{15,432}~bytes), and \texttt{MIPCert.lean} (61~LOC) certify exact global integer optimality for 0-1 Integer Linear Programs:
+\begin{equation}
+\label{eq:mip}
+  \max_{x \in \{0,1\}^n} c^\top x \qquad \text{subject to} \qquad A x \le b,
+\end{equation}
+where $A \in \ZZ^{m \times n}$, $b \in \ZZ^m$, and $c \in \ZZ^n$. Notably, the MIP certification stack carries \emph{zero Mathlib $\RR$ or real-analysis dependency}: \texttt{MIPCertCore.lean} imports only the private tactic \texttt{Mathlib.Tactic.Linarith}, while \texttt{MIPCertData.lean} and \texttt{MIPCert.lean} import zero Mathlib modules.
+
+\subsection{Exact Integer-Scaled LP Duality and Farkas Certificates}
+\label{subsec:mip-core}
+
+Consider a Branch-and-Bound node specifying box bounds $x \in [\mathrm{lb}, \mathrm{ub}] \subseteq \{0,1\}^n$ and a candidate integer incumbent objective $z^* = c^\top x^* \in \ZZ$. Define exact box extrema for any integer vector $a \in \ZZ^n$:
+\[
+  \mathrm{boxMin}(a, \mathrm{lb}, \mathrm{ub}) := \sum_{j=0}^{n-1} \begin{cases} a_j \mathrm{lb}_j & a_j \ge 0, \\ a_j \mathrm{ub}_j & a_j < 0, \end{cases}
+  \qquad
+  \mathrm{boxMax}(r, \mathrm{lb}, \mathrm{ub}) := \sum_{j=0}^{n-1} \begin{cases} r_j \mathrm{ub}_j & r_j \ge 0, \\ r_j \mathrm{lb}_j & r_j < 0. \end{cases}
+\]
+Every leaf of \MIPTree{} is certified by one of two purely integer checks:
+\begin{enumerate}[leftmargin=*,nosep,topsep=3pt]
+  \item \textbf{Exact Integer Farkas Infeasibility (\texttt{.infeasible y}):} Given $y \in \ZZ_{\ge 0}^m$, verify
+  \[
+    y^\top b \;<\; \mathrm{boxMin}(y^\top A, \mathrm{lb}, \mathrm{ub}).
+  \]
+  Since every feasible $x \in [\mathrm{lb}, \mathrm{ub}]$ satisfies $\mathrm{boxMin}(y^\top A, \mathrm{lb}, \mathrm{ub}) \le (y^\top A)x = y^\top (Ax) \le y^\top b$, no feasible binary vector exists in the box.
+  \item \textbf{Exact Integer-Scaled LP-Dual Bound (\texttt{.dualBound D y}):} Given integer scale $D > 0$ and multipliers $y \in \ZZ_{\ge 0}^m$, define the scaled reduced-cost vector $r := D c - y^\top A \in \ZZ^n$ and verify
+  \begin{equation}
+  \label{eq:mip-dual}
+    y^\top b + \mathrm{boxMax}(D c - y^\top A, \mathrm{lb}, \mathrm{ub}) \;<\; D (z^* + 1).
+  \end{equation}
+  For any feasible $x \in [\mathrm{lb}, \mathrm{ub}]$, $D (c^\top x) = (y^\top A)x + (Dc - y^\top A)^\top x \le y^\top b + \mathrm{boxMax}(r, \mathrm{lb}, \mathrm{ub}) < D(z^* + 1)$. Because $D > 0$ and both $c^\top x$ and $z^*$ are exact integers, dividing by $D$ forces $c^\top x < z^* + 1$, hence $c^\top x \le z^*$ with \emph{zero} floating-point rounding tolerance!
+\end{enumerate}
+Internal nodes \texttt{.branch var left right} enforce $\mathrm{var} < n$ and recurse on $\mathrm{ub}[\mathrm{var}] \leftarrow 0$ and $\mathrm{lb}[\mathrm{var}] \leftarrow 1$, covering $x_{\mathrm{var}} \in \{0, 1\}$ exhaustively.
+
+\begin{theorem}[Master Zero-Trust 0-1 MIP Optimality: \texttt{checkMIPCert\_sound}]
+\label{thm:mip-sound}
+If \texttt{checkMIPCert A b c xStar tree = true}, then \texttt{IsBinary n xStar}, \texttt{IsFeasible A b xStar}, and for every $x \in \ZZ^n$ satisfying \texttt{IsBinary n x} and \texttt{IsFeasible A b x}, $c^\top x \le c^\top x^*$.
+\end{theorem}
+
+\subsection{Benchmark~4: 28-Variable Clean-Energy Grid Dispatch MIP}
+\label{subsec:mip-bench}
+
+Our synthesis script (\texttt{scripts/synth\_mip.py}) generates a correlated 28-variable, 5-constraint 0-1 Clean-Energy Grid Dispatch / Multidimensional Knapsack instance ($2^{28} = 268{,}435{,}456$ binary candidate schedules) subject to five hard integer resource limits: capital budget (44\% of row sum, $b_0 = 348$), peak thermal load (46\%, $b_1 = 398$), a tight 32\% $\mathrm{CO}_2$ emissions cap ($b_2 = 278$), transmission corridor capacity (45\%, $b_3 = 372$), and reserve ramp (43\%, $b_4 = 309$).
+
+Pass~1 solves each node's LP relaxation via an untrusted floating-point two-phase Simplex tableau to find the optimal integer schedule $x^*$ ($12$~projects selected, $z^* = 599$, constraint slacks $[2, 39, 5, 10, 0]$ with the fifth constraint tight; root LP $= 614.1970$, genuine integrality gap $= 15.1970$). Pass~2 converts each node's floating-point dual vector $y_{\mathrm{float}}$ into the smallest passing integer certificate by testing $D \in \{1, 10, 100, \dots, 10^6\}$ with $y_{\mathrm{int}} = \max(0, \mathrm{round}(D y_{\mathrm{float}}))$ directly against the exact integer check~\eqref{eq:mip-dual} (and testing unit Farkas vectors before scaled duals on infeasible nodes). Synthesis takes \texttt{248.24~ms} and emits a 304-leaf tree (\texttt{303}~branches, \texttt{301}~exact LP-dual leaves with $D \in \{1, 10, 100, 1000\}$ plus \texttt{3}~Farkas leaves, \texttt{15.4~KB}).
+
+\begin{theorem}[Certified Global Optimality over $2^{28}$ Schedules]
+\label{thm:dispatch}
+In \texttt{DyadCert.MIPCert}, both \texttt{dispatch\_mip\_global\_optimal} (over \texttt{List Int}) and \texttt{dispatch\_mip\_global\_optimal\_fin} (for all $x : \mathrm{Fin}\ 28 \to \mathrm{Bool}$) prove in \texttt{3.49~s} pure Lean~4 kernel time (\texttt{5.40~s} \texttt{decide} tactic time) that \texttt{dispatchXStar} is feasible with exact objective $599$, and every feasible binary schedule achieves at most $599$.
+\end{theorem}
+
+Independently, an exhaustive meet-in-the-middle audit over all $2^{28} = 268{,}435{,}456$ binary vectors (combining $14{,}156$ feasible left 14-bit halves with $13{,}029$ feasible right 14-bit halves) verified zero feasible schedules exceeding $599$ and confirmed that \texttt{dispatchXStar} is the \emph{unique} global optimum.
+
+% ============================================================================
+\section{144-Bit Pure-Kernel Sub-Gaussian Tails and TFHE-128 Noise Safety}
+\label{sec:tfhe}
+% ============================================================================
+
+\texttt{DyadCert/TFHENoise.lean} (164~LOC) demonstrates cross-pollination between DyadCert's arbitrary-precision pure-kernel exponential engine and high-precision Fully Homomorphic Encryption (FHE) parameter engineering (specifically the companion \texttt{PM1} zero-FFT-noise TFHE-128 architecture).
+
+\subsection{144-Bit Kernel Exponential Tail Certifier}
+\label{subsec:exp90}
+
+Standard TFHE bootstrapping safety requires the two-sided Gaussian or sub-Gaussian decoding failure probability $2 \exp(-\tau^2 / (2\,\mathrm{var}))$ to fall strictly below $2^{-128} \approx 2.939 \times 10^{-39}$, which holds whenever $\tau^2 / (2\,\mathrm{var}) \ge 90 > \ln(2^{129}) \approx 89.416$. Rather than assuming an external approximation of $\ln 2$ or $e^{-90}$, \texttt{TFHENoise.lean} evaluates \texttt{DInt.exp} directly at 144-bit dyadic precision inside Lean~4's kernel:
+\[
+  \texttt{decide (2 * (DInt.ofInt (-90) 144).exp.hi < pow2Z 16) = true}
+\]
+(since $2^{16}/2^{144} = 2^{-128}$). Despite 144-bit arithmetic and Taylor degree $N = \texttt{expOrder}(144) = 44$, pure-kernel reduction completes in \texttt{36.4~ms} (\texttt{47.4~ms} tactic time).
+
+\begin{theorem}[Pure-Kernel 144-Bit Sub-Gaussian Tail Certifier]
+\label{thm:subgauss}
+In \texttt{DyadCert.TFHENoise}:
+\begin{enumerate}[leftmargin=*,nosep,topsep=2pt]
+  \item (\texttt{two\_mul\_exp\_neg90\_lt\_two\_pow\_neg128}) $2 \exp(-90) < 2^{-128}$.
+  \item (\texttt{subgaussian\_tail\_lt\_two\_pow\_neg128}) For all $\tau, \mathrm{var} \in \RR$, if $0 < \mathrm{var}$ and $180\,\mathrm{var} \le \tau^2$, then $\texttt{TFHENoiseSafe}(\tau, \mathrm{var})$, i.e., $0 < \mathrm{var} \land 2 \exp(-\tau^2 / (2\,\mathrm{var})) < 2^{-128}$.
+  \item (\texttt{tfhe64\_bootstrapping\_failure\_lt\_two\_pow\_neg128}) For TFHE-64 over $\ZZ_{2^{64}}$ with 4-bit message+carry (without a separate PBS padding bit, so $\tau = 2^{59}$) and $\sigma = 2^{55}$, $\tau^2 / \sigma^2 = 256 \ge 180$ certifies $\texttt{TFHENoiseSafe}(2^{59}, (2^{55})^2)$.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Exact CGGI19 Variance Model and Audited \texttt{PM1} TFHE-128 Certificates}
+\label{subsec:tfhe128}
+
+Following CGGI19 Theorem~4.13~\cite{CGGI2020} and the audited \texttt{PM1} TFHE-128 programmable bootstrapping (PBS) noise model over $\ZZ_{2^{128}}[X]/(X^N + 1)$ with GLWE rank $k$, blind-rotation length $n_{\mathrm{LWE}}$, gadget $(B_g, \ell)$, bootstrapping-key standard deviation $\sigma_{\mathrm{BSK}}$, and per-step GLWE phase FFT rounding variance $v_{\mathrm{FFT}}$, \texttt{TFHENoise.lean} formalizes
+\begin{equation}
+\label{eq:tfhe-pbs}
+  \texttt{tfhePBSVar}(n_{\mathrm{LWE}},N,k,\ell,B_g,\sigma_{\mathrm{BSK}},v_{\mathrm{FFT}})
+  := n_{\mathrm{LWE}}\!\left(
+    \frac{1 + kN/2}{12 B_g^{2\ell}}
+    + (k+1)\ell N \frac{B_g^2 + 2}{12}\sigma_{\mathrm{BSK}}^2
+    + v_{\mathrm{FFT}}
+  \right)\!,
+\end{equation}
+and for an $M$-bit mantissa floating-point FFT with empirical noise constant $c_{\mathrm{fft}}$ and binary GLWE secret-key phase factor $(1 + kN/2)$ (arising from decrypting $e_b - \sum_{j=0}^{k-1} s_j e_{a_j}$):
+\begin{equation}
+\label{eq:tfhe-fft}
+  \texttt{tfheFFTPhaseVar}(N,k,\ell,\log_2 N,c_{\mathrm{fft}},B_g,M)
+  := \!\left(1 + \tfrac{kN}{2}\right)\!(k+1)\ell\, c_{\mathrm{fft}}\, N \log_2(N) \frac{B_g^2}{144}\, 2^{-2M}.
+\end{equation}
+
+At \texttt{PM1}'s 199.4-bit Core-SVP secure TFHE-128 parameters ($N = 4096$, $k = 2$, $n_{\mathrm{LWE}} = 900$, $\sigma_{\mathrm{BSK}} = 2^{-126}$, phase factor $1 + kN/2 = 4097$, $\log_2 N = 12$), audited exact-twiddle empirical FFT calibration establishes $c_{\mathrm{fft}}(\texttt{f64}, 53\text{-bit}) = 2.65$, $c_{\mathrm{fft}}(\texttt{f64x2}, 106\text{-bit}) = 0.53$ (accurate) or $0.63$ (sloppy), whereas \texttt{PM1}'s 8-limb signed-balanced 16-bit NEON FFT achieves zero rounding variance ($v_{\mathrm{FFT}} = 0$). Lean~4's kernel certifies all four quantitative results summarized in Table~\ref{tab:tfhe}:
+
+\begin{theorem}[Certified TFHE-128 Safety vs.\ \texttt{f64x2} Margin Violations]
+\label{thm:tfhe128}
+At $(N = 4096, k = 2, n_{\mathrm{LWE}} = 900, \sigma_{\mathrm{BSK}} = 2^{-126})$ in \texttt{DyadCert.TFHENoise}:
+\begin{enumerate}[leftmargin=*,nosep,topsep=2pt]
+  \item (\texttt{pm1\_tfhe128\_p48\_ell1\_certified}) With $v_{\mathrm{FFT}} = 0$, $p = 48$ ($\tau = 2^{-49}$), $\ell = 1$, $B_g = 2^{63}$, $\texttt{TFHENoiseSafe}(\tau, V_{\mathrm{PBS}})$ holds ($\tau^2 / V_{\mathrm{PBS}} = 218.44 \ge 180$).
+  \item (\texttt{pm1\_tfhe128\_p64\_ell2\_certified}) With $v_{\mathrm{FFT}} = 0$, $p = 64$ ($\tau = 2^{-65}$), $\ell = 2$, $B_g = 2^{42}$, $\texttt{TFHENoiseSafe}(\tau, V_{\mathrm{PBS}})$ holds ($\tau^2 / V_{\mathrm{PBS}} = 127{,}821.95 \ge 180$).
+  \item (\texttt{pm1\_f64x2\_fft\_exceeds\_p48\_ell1\_margin}) Under accurate exact-twiddle \texttt{f64x2} ($c_{\mathrm{fft}} = 53/100$, $M = 106$), $V_{\mathrm{PBS}} > 10^{12}\,\tau^2$ (exact ratio $8.20 \times 10^{12}$, $12.91$~orders of magnitude), forcing $\ell: 1 \to 2$.
+  \item (\texttt{pm1\_f64x2\_fft\_exceeds\_p64\_ell2\_margin}) Under accurate exact-twiddle \texttt{f64x2} ($c_{\mathrm{fft}} = 53/100$, $M = 106$), $V_{\mathrm{PBS}} > 10^{10}\,\tau^2$ (exact ratio $1.60 \times 10^{10}$, $10.20$~orders of magnitude), forcing $\ell: 2 \to 4$.
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[htbp]
+\centering
+\caption{Kernel-certified TFHE-64 and 199.4-bit Core-SVP TFHE-128 ($N = 4096$, $k = 2$, $n_{\mathrm{LWE}} = 900$, $\sigma_{\mathrm{BSK}} = 2^{-126}$) PBS noise budgets and \texttt{f64x2} ($c_{\mathrm{fft}} = 0.53$, $M = 106$, phase factor $4097$) failure contrasts.}
+\label{tab:tfhe}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular}{@{}llllrrl@{}}
+\toprule
+\textbf{Regime} & \textbf{Gadget} & \textbf{FFT Model} & \textbf{Margin $\tau$} & \textbf{$V_{\mathrm{PBS}}$} & \textbf{$\tau^2 / V_{\mathrm{PBS}}$} & \textbf{Status} \\
+\midrule
+TFHE-64 ($\ZZ_{2^{64}}$) & 4-bit msg+carry & $\sigma = 2^{55}$ & $2^{59}$ & $2^{110}$ & $256.00$ & $< 2^{-128}$ (PASS) \\
+TFHE-128 ($p = 48$) & $\ell = 1, B_g = 2^{63}$ & Exact ($v_{\mathrm{FFT}} = 0$) & $2^{-49}$ & $1.445 \times 10^{-32}$ & $218.44$ & $< 2^{-128}$ (PASS) \\
+TFHE-128 ($p = 64$) & $\ell = 2, B_g = 2^{42}$ & Exact ($v_{\mathrm{FFT}} = 0$) & $2^{-65}$ & $5.748 \times 10^{-45}$ & $127{,}821.95$ & $< 2^{-128}$ (PASS) \\
+TFHE-128 ($p = 48$) & $\ell = 1, B_g = 2^{63}$ & \texttt{f64x2} ($c_{\mathrm{fft}} = 0.53$) & $2^{-49}$ & $2.587 \times 10^{-17}$ & $1.22 \times 10^{-13}$ & Fails by $12.91$ orders \\
+TFHE-128 ($p = 64$) & $\ell = 2, B_g = 2^{42}$ & \texttt{f64x2} ($c_{\mathrm{fft}} = 0.53$) & $2^{-65}$ & $1.176 \times 10^{-29}$ & $6.25 \times 10^{-11}$ & Fails by $10.20$ orders \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Honest Scope Disclosures, Adversarial Audit Lessons, and Cross-Pollination}
+\label{subsec:tfhe-honesty}
+
+To preserve strict scientific honesty across the \texttt{PM1}--\texttt{PM2}--\texttt{PM3} formalization ecosystem, we record four explicit disclosures:
+\begin{enumerate}[leftmargin=*,nosep,topsep=3pt]
+  \item \textbf{Hardware Memory Trade-off in \texttt{PM1}:} Eliminating FFT noise cuts PBS decomposition levels $\ell: 2 \to 1$ ($p = 48$) and $\ell: 4 \to 2$ ($p = 64$), delivering audited uncontended P-core DRAM-streaming $k = 2$ speedups over fair NEON \texttt{f64x2} of $1.15\times$--$1.33\times$ at $p = 48$ ($447.6$ vs.\ $513.2~\mu\mathrm{s}$ clean; $443.9$ vs.\ $589.4~\mu\mathrm{s}$ audit) and $1.28\times$--$1.38\times$ at $p = 64$ ($631.0$ vs.\ $870.4~\mu\mathrm{s}$ clean; $676.0$ vs.\ $867.1~\mu\mathrm{s}$ audit), as well as $1.28\times$--$1.46\times$ over 4-prime Harvey NTT, alongside $2.0\times$ smaller serialized bootstrapping keys on disk/wire, at the explicit cost of $2.0\times$ larger pre-transformed Fourier BSK RAM due to the multi-limb representation.
+  \item \textbf{Formal Scope Boundary of \texttt{PM1\_3AdicRing.lean}:} While \texttt{TFHENoise.lean} formally proves the variance inequalities assuming $v_{\mathrm{FFT}} = 0$ (and separately proves the \texttt{f64x2} variance violations), \texttt{PM1.split\_limb16\_guard\_bound} in the companion \texttt{PM1} codebase formally proves \emph{only} the exact integer magnitude guard bound $L \cdot N \cdot 2^{30} \le 2^{45}$ ($2^{45} \cdot 256 = 2^{53}$), whereas exact IEEE-754 floating-point FFT rounding of the 8-limb implementation is empirically verified with zero bit errors through $L \le 32$ (the Wave-8 3-adic $\ZZ_{2^t}$ ring identities in \texttt{PM1\_3AdicRing.lean} are algebraically exact in Lean~4). Closing the remaining IEEE-754 rounding proof inside Lean~4 is clear future work.
+  \item \textbf{Why Adversarial Specification Auditing Complements Kernel Soundness:} An independent adversarial audit of an earlier revision of \texttt{TFHENoise.lean} caught two genuine specification errors that Lean~4's kernel naturally could not detect because the \emph{formalized definitions themselves} had diverged from cryptographic reality: (a) using $k = 1, N = 4096, n_{\mathrm{LWE}} = 1024$ with $\sigma_{\mathrm{BSK}} = 2^{-126}$ (which falls below 128-bit LWE security, whereas \texttt{PM1} uses $k = 2, N = 4096, n_{\mathrm{LWE}} = 900$ for 199.4-bit Core-SVP security) together with an overly loose decomposition term and an omitted $+2$ in $(B_g^2 + 2)/12$; and (b) passing a stale Taylor-bugged $c_{\mathrm{fft}} = 12.7$ into a dimensionally squared \texttt{sigmaFFT\textasciicircum{}2} argument while omitting the $(1 + kN/2)$ GLWE phase factor. Updating \texttt{TFHENoise.lean} to the exact CGGI19 formulas~\eqref{eq:tfhe-pbs}--\eqref{eq:tfhe-fft} at $(k = 2, n_{\mathrm{LWE}} = 900, c_{\mathrm{fft}} = 0.53)$ corrected all discrepancies while preserving both $\ell: 2 \to 1$ and $\ell: 4 \to 2$ margins cleanly.
+  \item \textbf{Cross-Pollination with \texttt{PM3} (\texttt{hqc-dfr-lean}):} The same arbitrary-precision pure-kernel methodology extends directly to post-quantum code-based cryptography, such as certifying $< 2^{-128}$ or $< 2^{-256}$ decryption failure rate (DFR) tail bounds for HQC (\texttt{hqc-dfr-lean}) using exact rational and dyadic arithmetic inside Lean~4 without floating-point trust.
+\end{enumerate}
+
+% ============================================================================
+\section{Axiom Audit, Scaling Frontier, Related Work, and Provenance}
+\label{sec:discussion}
+% ============================================================================
+
+\subsection{Complete Axiom, Hygiene, and Non-Vacuity Audit}
+\label{subsec:audit}
+
+Every headline theorem and core soundness lemma was checked directly in Lean~4.36.0 via \texttt{\#print axioms} after a clean build, and independently re-verified from source using strict flags (\texttt{-DwarningAsError=true}, \texttt{-DautoImplicit=false}, \texttt{-DrelaxedAutoImplicit=false}, \texttt{-Dwarn.sorry=true}). Table~\ref{tab:axioms} summarizes the complete audit across all 22~headline theorems (and 9~core soundness theorems).
+
+\begin{table}[htbp]
+\centering
+\caption{Complete \texttt{\#print axioms} audit of all 22~headline theorems in DyadCert. Standard axioms denotes strictly \texttt{[propext, Classical.choice, Quot.sound]}. Zero theorems depend on \texttt{Lean.ofReduceBool} (\texttt{native\_decide}), \texttt{sorryAx}, or any custom axiom.}
+\label{tab:axioms}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{10.6cm}l@{}}
+\toprule
+\textbf{Module} & \textbf{Verified Theorem(s)} & \textbf{Axiom Footprint} \\
+\midrule
+\texttt{Core} & \texttt{evalBoxTree\_sound} (+ \texttt{Neg}/\texttt{Nonneg}, \texttt{evalDInt\_sound}) & Standard \\
+\texttt{NonlinearControl} & \texttt{pendulum\_lyapunov\_certified}, \texttt{pendulum\_trajectory\_lyapunov\_decreasing} & Standard \\
+\texttt{NonlinearControl} & \texttt{acc\_cbf\_admissible}, \texttt{cbf\_forward\_invariance},\newline \texttt{acc\_collision\_avoidance\_all\_time} & Standard \\
+\texttt{NeuralSafetyCore} & \texttt{crownVerify\_sound}, \texttt{ibpVerify\_sound} & Standard \\
+\texttt{NeuralSafety} & \texttt{relu\_ibp\_fails}, \texttt{tanh\_ibp\_fails} & \texttt{[propext]} \\
+\texttt{NeuralSafety} & \texttt{relu\_collision\_avoidance\_certified}, \texttt{tanh\_attitude\_policy\_certified} & Standard \\
+\texttt{MIPCertCore} & \texttt{checkMIPCert\_sound} & Standard \\
+\texttt{MIPCert} & \texttt{dispatch\_mip\_global\_optimal}, \texttt{dispatch\_mip\_global\_optimal\_fin} & Standard \\
+\texttt{TFHENoise} & \texttt{two\_mul\_exp\_neg90\_lt\_two\_pow\_neg128}, \texttt{subgaussian\_tail\_lt\_two\_pow\_neg128} & Standard \\
+\texttt{TFHENoise} & \texttt{tfhe64\_bootstrapping\_failure\_lt\_two\_pow\_neg128} & Standard \\
+\texttt{TFHENoise} & \texttt{pm1\_tfhe128\_p48\_ell1\_certified}, \texttt{pm1\_tfhe128\_p64\_ell2\_certified} & Standard \\
+\texttt{TFHENoise} & \texttt{pm1\_f64x2\_fft\_exceeds\_p64\_ell2\_margin},\newline \texttt{pm1\_f64x2\_fft\_exceeds\_p48\_ell1\_margin} & Standard \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Additional automated hygiene invariants confirmed across all 13~Lean files and 3~Python scripts:
+\begin{itemize}[leftmargin=*,nosep,topsep=2pt]
+  \item \textbf{Zero unsound constructs:} $0$~\texttt{sorry}, $0$~\texttt{admit}, $0$~custom \texttt{axiom}, $0$~\texttt{native\_decide}, $0$~\texttt{unsafe}, $0$~\texttt{implemented\_by}, $0$~\texttt{@[extern]}, and $0$~\texttt{maxHeartbeats} overrides anywhere.
+  \item \textbf{Transparent \texttt{maxRecDepth} disclosure:} Exactly three pure-kernel \texttt{decide} lemmas (in \texttt{DyadCert/\allowbreak NeuralSafety.lean}, lines~71 and~76, and \texttt{DyadCert/\allowbreak TFHENoise.lean}, line~40) set \texttt{set\_option maxRecDepth 8192 in} solely to accommodate Lean's kernel recursion stack depth during pure reduction of \texttt{DInt.tanh} and 144-bit \texttt{DInt.exp}. This option has zero soundness impact.
+  \item \textbf{13/13 non-vacuity witnesses:} Every public \texttt{Prop} predicate (\texttt{DInt.valid}, \texttt{DInt.mem}, \texttt{Box.mem}, \texttt{PendulumROA}, \texttt{ACCSafeEnvelope}, \texttt{ListDIntMem}, \texttt{UnitNoise}, \texttt{AffineForm.mem}, \texttt{ListAffineMem}, \texttt{IsBinary}, \texttt{IsFeasible}, \texttt{InBox}, \texttt{TFHENoiseSafe}) is accompanied by a machine-checked concrete non-degenerate intended-domain witness theorem, ruling out vacuous specifications.
+\end{itemize}
+
+\subsection{Honest Limitations and Scaling Frontier}
+\label{subsec:limitations}
+
+Pure-kernel reduction via \texttt{decide} trades raw throughput for minimal TCB size. Being transparent about what scales comfortably today versus what requires further research is essential for engineering adoption:
+
+\paragraph{What scales comfortably today.}
+Low-to-moderate dimensional nonlinear control regions (2D--6D Lyapunov and CBF certificates up to $\sim 1{,}000$ leaves), small-to-medium quantized control and advisory neural networks ($< 2{,}000$ parameters, e.g., aerospace/robotics controllers of ACAS-Xu scale per single pass), exact 0-1 MIP certificates with hundreds to low thousands of Branch-and-Bound leaves, and arbitrary-precision cryptographic tail inequalities (144--512~bits in tens of milliseconds).
+
+\paragraph{Where bottlenecks arise and how to overcome them.}
+Four principal bottlenecks govern scaling beyond these regimes:
+\begin{enumerate}[leftmargin=*,nosep,topsep=3pt]
+  \item \textbf{Kernel Reduction Overhead:} Lean~4's kernel reduces \texttt{decide} terms interpretively (WHNF reduction) rather than running compiled native code. On Benchmarks~1 and~4, 428~and 304~leaves require \texttt{5.84~s} and \texttt{3.49~s} of kernel time (plus \texttt{8.23~s} and \texttt{5.40~s} of tactic elaboration). Scaling to $10^4$--$10^5$ leaves without conceding \texttt{Lean.ofReduceBool} will benefit from independent parallel leaf sharding across Lean modules, sparse \texttt{Array}-backed representations replacing dense \texttt{List} traversals, and proof-producing reflection tactics that emit direct kernel proof terms rather than evaluating large boolean reductions monolithically.
+  \item \textbf{Larger Neural Networks:} Forward-CROWN maintains $n$ input generators per neuron, making forward propagation $O(n)$ times slower than IBP and looser than backward $\alpha,\beta$-CROWN~\cite{Wang2021} on deep vision networks with high input dimension $n$. Extending DyadCert to backward linear relaxation with branch-and-bound neuron splitting (ReLU split constraints verified as certificates synthesized on GPU) and generator truncation is a direct architectural next step.
+  \item \textbf{Industrial-Scale MIPs:} Pure Branch-and-Bound without cutting planes grows exponentially on hard MIPLIB instances. Integrating exact integer Chv\'atal--Gomory, Gomory mixed-integer (MIR), and cutting-plane proof logging (in the spirit of VIPR~\cite{CheungGleixnerSteffy2017} and VeriPB~\cite{Bogaerts2023}) into \MIPTree{}, together with sparse row storage, will unlock substantially larger MIP instances inside the same zero-float kernel framework.
+  \item \textbf{Higher-Dimensional Nonlinear Control and IEEE-754 FFT Proofs:} Spatial bisection suffers from the curse of dimensionality beyond $\sim 6$--$8$ active coordinates; combining \DInt{} with verified Taylor models~\cite{Chen2013,Immler2015} or certified rational sum-of-squares (SOS) Gram-matrix decompositions~\cite{Parrilo2003,Roux2018} addresses higher state dimensions. In encrypted computing, formalizing IEEE-754 floating-point rounding inside Lean~4 (analogous to Flocq~\cite{BoldoMelquiond2011}) would elevate the empirical $L \le 32$ exact-FFT check of \texttt{PM1} to a fully machine-checked theorem.
+\end{enumerate}
+
+\subsection{Related Work}
+\label{subsec:related}
+
+\paragraph{Verified Interval Arithmetic in Proof Assistants.}
+Foundational interval arithmetic libraries in proof assistants include \texttt{CoqInterval}~\cite{MartinDorelMelquiond2016} (built atop \texttt{Flocq}~\cite{BoldoMelquiond2011} in Coq/Rocq), Isabelle/HOL's \texttt{Approximation} decision procedure~\cite{Holzl2009}, and \texttt{LeanCert}~\cite{RadaelliLeanCert} in Lean~4. DyadCert builds a compact, self-contained arbitrary-precision dyadic engine in Lean~4.36.0 specifically engineered for pure-kernel \texttt{decide} execution (zero \texttt{native\_decide}) and unified across four downstream certification paradigms (ODE control, symbolic neural zonotopes, exact MIPs, and 144-bit cryptographic tails).
+
+\paragraph{Nonlinear Control and Cyber-Physical Safety.}
+Deductive verification of hybrid systems has been pioneered by KeYmaera~X~\cite{Platzer2018}, $\delta$-complete SMT solving in \texttt{dReal}~\cite{GaoKongClarke2013}, Taylor-model reachability in \texttt{Flow*}~\cite{Chen2013}, verified ODE enclosures in Isabelle/HOL~\cite{Immler2015}, and validated SOS certificates~\cite{Parrilo2003,Roux2018}. DyadCert complements these systems by certifying transcendental Lyapunov and 4D CBF inequalities directly in Lean~4's kernel and composing them natively with Mathlib's differential calculus (\texttt{HasDerivAt}, \texttt{monotoneOn\_of\_deriv\_nonneg}).
+
+\paragraph{Neural-Network Verification.}
+Scalable neural verifiers include SMT-based \texttt{Marabou}~\cite{Katz2019}, abstract-interpretation zonotopes (\texttt{DeepZ}~\cite{Singh2018}), linear relaxation bounds (\texttt{CROWN}~\cite{Zhang2018}, \texttt{$\beta$-CROWN}~\cite{Wang2021}), and interval bound training (\texttt{IBP}~\cite{Gowal2019}). Floating-point unsoundness in neural verifiers~\cite{JiaRinard2021,Manino2025} motivates proof-assistant verification, pioneered for stochastic gradient descent in \texttt{Certigrad}~\cite{SelsamLiangDill2017}. DyadCert brings verified symbolic Forward-CROWN for both \texttt{ReLU} and smooth \texttt{Real.tanh} networks directly into Lean~4's pure kernel with unconditional soundness against exact $\RR$ semantics.
+
+\paragraph{Certified Mixed-Integer and Pseudo-Boolean Optimization.}
+Independent certification of integer programming results was established by \texttt{VIPR}~\cite{CheungGleixnerSteffy2017} (and exact rational SCIP workflows) and extended to rich combinatorial dominance and symmetry breaking in \texttt{VeriPB}~\cite{GochtNordstrom2021,Bogaerts2023}. DyadCert contributes an in-kernel Lean~4 verifier (\texttt{MIPCertCore.lean}) using exact integer-scaled LP-dual and Farkas certificates with zero floating-point arithmetic, zero Mathlib $\RR$ dependency, and direct composability with arbitrary Lean~4 mathematical theorems.
+
+\paragraph{Cryptographic Noise Analysis.}
+The TFHE bootstrapping variance model follows Chillotti, Gama, Georgieva, and Izabach\`ene~\cite{CGGI2020} (Theorem~4.13). DyadCert demonstrates that 144-bit pure-kernel exponential enclosures discharge $< 2^{-128}$ sub-Gaussian failure bounds in \texttt{36.4~ms} inside Lean~4 without unverified floating-point scripts.
+
+\subsection{Acknowledgments, Provenance, and Artifact Availability}
+\label{subsec:provenance}
+
+\paragraph{AI-Collaboration Provenance.}
+This research, formalization architecture, and manuscript were directed and authored by Jonas Hertner with extensive AI-assisted collaboration for proof engineering, Python certificate synthesis scripting, independent adversarial specification auditing, and manuscript drafting. Every mathematical claim in this paper is independently backed either by Lean~4.36.0 pure-kernel proofs verified under \texttt{warningAsError = true} with strictly standard axioms \texttt{[propext, Classical.choice, Quot.sound]} (Table~\ref{tab:axioms}), or by reproducible standard-library Python~3.14 verification scripts (such as the exhaustive $2^{28}$ meet-in-the-middle uniqueness check and the 50{,}239-point pendulum numerical stress test).
+
+\paragraph{Reproducibility.}
+The complete Lean~4.36.0 codebase (\texttt{5,042}~LOC across 13~modules) and zero-dependency Python~3.14 synthesizers (\texttt{1,346}~LOC across 3~scripts) are packaged in the standalone \texttt{dyadcert-safety-lean} repository (targeted for open publication via HexagonMath, \url{https://hexagonmath.org}). Regenerating all offline certificates and verifying every theorem from scratch takes under 30~seconds via:
+\begin{quote}
+\small\ttfamily
+python3 scripts/synth\_control.py\\
+python3 scripts/synth\_neural.py\\
+python3 scripts/synth\_mip.py\\
+rm -rf .lake/build \&\& lake build
+\end{quote}
+
+% ============================================================================
+\begin{thebibliography}{99}
+
+\bibitem{Ames2017}
+A.~D.~Ames, X.~Xu, J.~W.~Grizzle, and P.~Tabuada.
+Control Barrier Function Based Quadratic Programs for Safety Critical Systems.
+\emph{IEEE Transactions on Automatic Control}, 62(8):3861--3876, 2017.
+
+\bibitem{Bogaerts2023}
+B.~Bogaerts, S.~Gocht, C.~McCreesh, and J.~Nordstr\"om.
+Certified Dominance and Symmetry Breaking for Combinatorial Optimisation.
+\emph{Journal of Artificial Intelligence Research}, 77:1539--1589, 2023.
+
+\bibitem{BoldoMelquiond2011}
+S.~Boldo and G.~Melquiond.
+Flocq: A Unified Library for Proving Floating-Point Algorithms in Coq.
+In \emph{Proc.\ 20th IEEE Symposium on Computer Arithmetic (ARITH)}, pages~243--252, 2011.
+
+\bibitem{Chen2013}
+X.~Chen, E.~\'Abrah\'am, and S.~Sankaranarayanan.
+Flow*: An Analyzer for Non-linear Hybrid Systems.
+In \emph{Proc.\ 25th International Conference on Computer Aided Verification (CAV)}, LNCS~8044, pages~258--263, 2013.
+
+\bibitem{CheungGleixnerSteffy2017}
+K.~K.~H.~Cheung, A.~M.~Gleixner, and D.~E.~Steffy.
+Verifying Integer Programming Results.
+In \emph{Proc.\ 19th Conference on Integer Programming and Combinatorial Optimization (IPCO)}, LNCS~10328, pages~148--160, 2017.
+
+\bibitem{CGGI2020}
+I.~Chillotti, N.~Gama, M.~Georgieva, and M.~Izabach\`ene.
+TFHE: Fast Fully Homomorphic Encryption over the Torus.
+\emph{Journal of Cryptology}, 33(1):34--91, 2020.
+
+\bibitem{deMouraUllrich2021}
+L.~de~Moura and S.~Ullrich.
+The Lean~4 Theorem Prover and Programming Language.
+In \emph{Proc.\ 28th International Conference on Automated Deduction (CADE)}, LNCS~12699, pages~625--635, 2021.
+
+\bibitem{GaoKongClarke2013}
+S.~Gao, S.~Kong, and E.~M.~Clarke.
+dReal: An SMT Solver for Nonlinear Theories over the Reals.
+In \emph{Proc.\ 24th International Conference on Automated Deduction (CADE)}, LNCS~7898, pages~208--214, 2013.
+
+\bibitem{GochtNordstrom2021}
+S.~Gocht and J.~Nordstr\"om.
+Certifying Parity Reasoning Efficiently Using Pseudo-Boolean Proofs.
+In \emph{Proc.\ 35th AAAI Conference on Artificial Intelligence (AAAI)}, pages~3768--3777, 2021.
+
+\bibitem{Gowal2019}
+S.~Gowal, K.~Dvijotham, R.~Stanforth, R.~Bunel, C.~Qin, J.~Uesato, R.~Arandjelovic, T.~Mann, and P.~Kohli.
+Scalable Verified Training for Provably Robust Image Classification.
+In \emph{Proc.\ IEEE/CVF International Conference on Computer Vision (ICCV)}, pages~4842--4851, 2019.
+
+\bibitem{Holzl2009}
+J.~H\"olzl.
+Proving Inequalities over Reals with Computation in Isabelle/HOL.
+In \emph{Proc.\ ACM SIGSAM International Workshop on Programming Languages for Mechanized Mathematics Systems (PLMMS)}, pages~38--45, 2009.
+
+\bibitem{Immler2015}
+F.~Immler.
+Verified Reachability Analysis of Continuous Systems.
+In \emph{Proc.\ 21st International Conference on Tools and Algorithms for the Construction and Analysis of Systems (TACAS)}, LNCS~9035, pages~37--51, 2015.
+
+\bibitem{JiaRinard2021}
+K.~Jia and M.~Rinard.
+Exploiting Verified Neural Networks via Floating Point Numerical Error.
+In \emph{Proc.\ 28th Static Analysis Symposium (SAS)}, LNCS~12913, pages~191--205, 2021.
+
+\bibitem{Katz2019}
+G.~Katz, D.~A.~Huang, D.~Ibeling, K.~Julian, C.~Lazarus, R.~Lim, P.~Shah, S.~Thakoor, H.~Wu, A.~Zelji\'c, D.~L.~Dill, M.~J.~Kochenderfer, and C.~Barrett.
+The Marabou Framework for Verification and Analysis of Deep Neural Networks.
+In \emph{Proc.\ 31st International Conference on Computer Aided Verification (CAV)}, LNCS~11561, pages~443--452, 2019.
+
+\bibitem{Manino2025}
+E.~Manino, B.~Farias, R.~S\'a~Menezes, F.~Shmarov, and L.~C.~Cordeiro.
+Floating-Point Neural Network Verification at the Software Level.
+arXiv:2510.23389, 2025.
+
+\bibitem{MartinDorelMelquiond2016}
+\'E.~Martin-Dorel and G.~Melquiond.
+Proving Tight Bounds on Univariate Expressions with Elementary Functions in Coq.
+\emph{Journal of Automated Reasoning}, 57(3):187--217, 2016.
+
+\bibitem{Mathlib2020}
+The mathlib Community.
+The Lean Mathematical Library.
+In \emph{Proc.\ 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP)}, pages~367--381, 2020.
+
+\bibitem{Parrilo2003}
+P.~A.~Parrilo.
+Semidefinite Programming Relaxations for Semialgebraic Problems.
+\emph{Mathematical Programming}, 96(2):293--320, 2003.
+
+\bibitem{Platzer2018}
+A.~Platzer.
+\emph{Logical Foundations of Cyber-Physical Systems}.
+Springer, 2018.
+
+\bibitem{RadaelliLeanCert}
+A.~Radaelli.
+LeanCert: Verified Interval Arithmetic and Numerical Certification in Lean~4.
+Open-source software library, \url{https://github.com/alerad/leancert}.
+
+\bibitem{Roux2018}
+P.~Roux, Y.~L.~Voronin, and S.~Sankaranarayanan.
+Validating Numerical Semidefinite Programming Solvers for Polynomial Invariants.
+\emph{Formal Methods in System Design}, 53(2):286--312, 2018.
+
+\bibitem{SelsamLiangDill2017}
+D.~Selsam, P.~Liang, and D.~L.~Dill.
+Developing Bug-Free Machine Learning Systems with Formal Mathematics.
+In \emph{Proc.\ 34th International Conference on Machine Learning (ICML)}, PMLR~70, pages~3047--3056, 2017.
+
+\bibitem{Singh2018}
+G.~Singh, T.~Gehr, M.~Mirman, M.~P\"uschel, and M.~Vechev.
+Fast and Effective Robustness Certification.
+In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 31:10802--10813, 2018.
+
+\bibitem{Wang2021}
+S.~Wang, H.~Zhang, K.~Xu, X.~Lin, S.~Jana, C.-J.~Hsieh, and J.~Z.~Kolter.
+Beta-CROWN: Efficient Bound Propagation with Per-Neuron Split Constraints for Neural Network Robustness Verification.
+In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 34:29909--29921, 2021.
+
+\bibitem{Zhang2018}
+H.~Zhang, T.-W.~Weng, P.-Y.~Chen, C.-J.~Hsieh, and L.~Daniel.
+Efficient Neural Network Robustness Certification with General Activation Functions.
+In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 31:4939--4948, 2018.
+
+\end{thebibliography}
+
+\end{document}

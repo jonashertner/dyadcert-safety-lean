@@ -1,0 +1,26 @@
+# Lake build artifacts and dependency checkouts
+/.lake/
+*.olean
+*.olean.server
+*.olean.private
+*.ilean
+*.trace
+*.hash
+*.tmp
+
+# Python caches
+__pycache__/
+*.pyc
+*.pyo
+
+# LaTeX build intermediates
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# OS files
+.DS_Store
