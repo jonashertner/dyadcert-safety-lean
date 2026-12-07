@@ -1,0 +1,31 @@
+{
+  "upload_type": "software",
+  "access_right": "open",
+  "title": "dyadcert-safety-lean (v1.0.3): Pure-Kernel Lean 4.36.0 Dyadic Certification Library for Nonlinear Control, Neural Robustness, Exact MIP, and TFHE-128 Noise Safety",
+  "creators": [
+    {
+      "name": "Hertner, Jonas",
+      "affiliation": "Independent researcher, Zurich, Switzerland"
+    }
+  ],
+  "description": "DyadCert is a standalone, zero-trust pure-kernel certification framework in Lean 4.36.0 (5,042 LOC across 13 Lean modules plus 1,361 LOC across 3 zero-dependency Python 3.14 certificate synthesizers; clean build in 24.23 s with warningAsError = true, zero sorry/axiom/native_decide, strictly [propext, Classical.choice, Quot.sound]) accompanied by a camera-ready 20-page manuscript covering nonlinear pendulum Lyapunov stability, 4D ACC Control Barrier Function invariance, Symbolic Forward-CROWN robustness on SGD-trained ReLU and Real.tanh networks, exact global optimality z* = 599 of a 28-variable 0-1 grid-dispatch MIP, and 144-bit TFHE-64/128 PBS failure probability (< 2^{-128}). Code license: Apache-2.0; manuscript license: CC BY 4.0.",
+  "license": "Apache-2.0",
+  "keywords": [
+    "Lean 4",
+    "formal verification",
+    "dyadic interval arithmetic",
+    "Lyapunov stability",
+    "control barrier functions",
+    "neural network verification",
+    "Symbolic Forward-CROWN",
+    "certified mixed-integer programming",
+    "TFHE bootstrapping noise"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/jonashertner/dyadcert-safety-lean",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ]
+}

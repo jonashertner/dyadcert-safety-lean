@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this software or companion manuscript, please cite it as below."
+type: software
+title: "DyadCert: Zero-Trust Pure-Kernel Certification of Nonlinear Control, Neural-Network Robustness, Exact Mixed-Integer Optimization, and High-Precision Encrypted Computing in Lean 4"
+version: "1.0.3"
+date-released: "2026-12-07"
+license: Apache-2.0
+repository-code: "https://github.com/jonashertner/dyadcert-safety-lean"
+authors:
+  - family-names: "Hertner"
+    given-names: "Jonas"
+    affiliation: "Independent researcher, Zurich, Switzerland"
+    email: "jonashertner@pm.me"
+keywords:
+  - "Lean 4"
+  - "formal verification"
+  - "dyadic interval arithmetic"
+  - "Lyapunov stability"
+  - "control barrier functions"
+  - "neural network verification"
+  - "Symbolic Forward-CROWN"
+  - "certified mixed-integer programming"
+  - "TFHE bootstrapping noise"
