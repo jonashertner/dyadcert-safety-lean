@@ -1,6 +1,6 @@
 # DyadCert: Zero-Trust Pure-Kernel Safety & Optimization Certification in Lean 4
 
-`DyadCert` is a pure-kernel Lean 4.36.0 certification library (`5,042` LOC across 13 Lean modules + `1,346` LOC across 3 zero-dependency Python 3.14 certificate synthesizers) that eliminates floating-point and compiler trust across five engineering domains:
+`DyadCert` is a pure-kernel Lean 4.36.0 certification library (`5,042` LOC across 13 Lean modules + `1,361` LOC across 3 zero-dependency Python 3.14 certificate synthesizers) that eliminates floating-point and compiler trust across five engineering domains:
 
 1. **Nonlinear Control (Lyapunov Stability):** Damped pendulum (`Real.sin`, `+-172` deg) over `[-3, 3]^2 \ (-1/16, 1/16)^2`, linked to Mathlib ODE derivatives (`pendulum_lyapunov_certified`, `pendulum_trajectory_lyapunov_decreasing`).
 2. **4D Autonomous Vehicle Control Barrier Function (CBF):** Quadratic aerodynamic drag + `10 * sin(theta)` road grade + arbitrary time-varying control `u(t)` all-time collision avoidance (`acc_cbf_admissible`, `cbf_forward_invariance`, `acc_collision_avoidance_all_time`).
@@ -50,9 +50,9 @@ At 199.4-bit Core-SVP parameters `(N = 4096, k = 2, nLWE = 900, sigma_BSK = 2^(-
 | `DyadCert/MIPCert.lean` | `61` | Benchmark 4 global optimality theorems (`List Int` and `Fin 28 -> Bool`). |
 | `DyadCert/TFHENoise.lean` | `164` | 144-bit `exp(-90)` bound, CGGI19 variance model, TFHE-64/128 certificates. |
 | `DyadCert.lean` | `7` | Top-level library root. |
-| `scripts/synth_control.py` | `339` | Bit-exact Python mirror of `DInt` + adaptive `BoxTree` synthesizer (Benchmarks 1 & 2). |
-| `scripts/synth_neural.py` | `563` | Zero-dependency Python mini-batch SGD trainer + IBP/CROWN sweep + exporter (Benchmark 3). |
-| `scripts/synth_mip.py` | `444` | Zero-dependency Python two-phase Simplex + BnB + exact integer dual extractor (Benchmark 4). |
+| `scripts/synth_control.py` | `344` | Bit-exact Python mirror of `DInt` + adaptive `BoxTree` synthesizer (Benchmarks 1 & 2). |
+| `scripts/synth_neural.py` | `568` | Zero-dependency Python mini-batch SGD trainer + IBP/CROWN sweep + exporter (Benchmark 3). |
+| `scripts/synth_mip.py` | `449` | Zero-dependency Python two-phase Simplex + BnB + exact integer dual extractor (Benchmark 4). |
 
 ## Build & Verification Instructions
 
